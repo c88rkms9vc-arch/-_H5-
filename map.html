@@ -1,0 +1,300 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102B36">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>翠微有信 · 城院地图导览｜苏州城市学院校园与周边</title>
+<meta name="description" content="《翠微有信》横版校园地图导览：以校园示意地图为主界面，介绍苏州城市学院的校园风景、学校文化建设，以及石湖、上方山等周边环境与交通。">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/css/map.css?v=18.1">
+</head>
+<body class="map-doc">
+<div class="viewport" id="viewport">
+  <div class="stage" id="stage">
+    <div class="artboard" id="artboard">
+
+      <!-- ============ 校园地图导览 ============ -->
+      <section class="map-view is-active" id="mapView" aria-label="校园地图导览">
+        <div class="map-viewport" id="mapViewport">
+          <div class="map-world" id="mapWorld">
+            <img class="map-img" id="mapImg" src="assets/img/campus-assets/campus-map-v5.jpg" alt="苏州城市学院校园手绘导览地图" draggable="false">
+            <div class="poi-layer" id="mapPois"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 周边环境导览 ============ -->
+      <section class="around-view" id="aroundView" aria-label="校园周边环境导览" hidden>
+        <svg class="around-svg" viewBox="0 0 1440 810" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <pattern id="aroundDots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#102B36" opacity=".1"/></pattern>
+          </defs>
+          <rect width="1440" height="810" fill="#EAF2E4"/>
+          <rect width="1440" height="810" fill="url(#aroundDots)"/>
+          <path d="M 0 0 H 1440 V 140 C 1180 176 930 132 690 154 C 450 176 220 132 0 158 Z" fill="#D8ECCB" opacity=".7"/>
+          <!-- 石湖 -->
+          <path d="M 112 164 C 190 86 392 78 474 148 C 552 214 526 322 412 356 C 300 390 136 338 106 252 C 92 212 96 186 112 164 Z" fill="#A9D8E8" stroke="#102B36" stroke-width="4"/>
+          <g fill="none" stroke="#E2F4F8" stroke-width="5" stroke-linecap="round">
+            <path d="M 205 208 q 22 -10 44 0 t44 0"/><path d="M 286 280 q 20 -9 40 0 t40 0"/><path d="M 364 212 q 18 -8 36 0 t36 0"/><path d="M 176 306 q 18 -8 36 0 t36 0"/>
+          </g>
+          <g fill="#7FB88A" stroke="#102B36" stroke-width="3.5" stroke-linejoin="round">
+            <path d="M 156 170 q 12 -22 24 0 q 10 14 22 0 q 12 -16 20 2 q 8 20 24 4 q 12 -10 20 8 q 8 20 24 4 q 12 -12 26 6 q 8 14 22 2 q 10 -10 22 8 q 8 16 22 4 q 12 -12 24 8 q 8 14 20 2 l 0 12 l -290 0 Z" fill="#7FB88A"/>
+          </g>
+          <g fill="#FFFDF6"><path d="M 80 96 q 10 -20 26 -6 q 8 6 18 2 q 14 -4 22 8 q 4 8 18 6 q 14 -2 22 8 l -106 0 Z"/><path d="M 1210 86 q 10 -20 26 -6 q 8 6 18 2 q 14 -4 22 8 q 4 8 18 6 q 14 -2 22 8 l -106 0 Z"/></g>
+          <!-- 上方山 -->
+          <g>
+            <path d="M 72 574 L 206 384 L 302 520 L 360 436 L 486 598 Z" fill="#7FB88A" stroke="#102B36" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M 142 532 L 206 438 L 258 500 L 302 456 L 364 532 Z" fill="#A7D2A0" opacity=".85"/>
+            <path d="M 196 448 L 206 424 L 218 446" fill="none" stroke="#102B36" stroke-width="4" stroke-linejoin="round"/>
+            <g fill="#4D957C"><circle cx="96" cy="558" r="24"/><circle cx="136" cy="574" r="18"/><circle cx="448" cy="576" r="26"/><circle cx="494" cy="592" r="18"/></g>
+          </g>
+          <!-- 国际教育园 -->
+          <rect x="806" y="338" width="268" height="196" rx="46" fill="#CFE6C4" stroke="#102B36" stroke-width="4" stroke-dasharray="10 8" transform="rotate(-4 940 436)"/>
+          <g fill="#4D957C"><circle cx="1010" cy="376" r="22"/><circle cx="1046" cy="402" r="16"/><circle cx="822" cy="482" r="18"/></g>
+          <g fill="#FFFDF6" opacity=".9"><circle cx="996" cy="368" r="6"/><circle cx="1038" cy="392" r="5"/><circle cx="814" cy="474" r="5"/></g>
+          <!-- 道路 -->
+          <path d="M -40 686 C 260 606 520 664 760 650 C 990 638 1210 606 1480 656" fill="none" stroke="#C8C7BE" stroke-width="40" stroke-linecap="round"/>
+          <path d="M -40 686 C 260 606 520 664 760 650 C 990 638 1210 606 1480 656" fill="none" stroke="#FFFDF6" stroke-width="3.5" stroke-dasharray="24 20"/>
+          <path d="M 660 -20 C 672 160 632 300 602 460 C 582 580 542 642 500 850" fill="none" stroke="#C8C7BE" stroke-width="28"/>
+          <path d="M 660 -20 C 672 160 632 300 602 460 C 582 580 542 642 500 850" fill="none" stroke="#FFFDF6" stroke-width="3" stroke-dasharray="20 18"/>
+          <path d="M 760 650 C 860 580 950 520 1030 520 C 1110 520 1210 600 1440 560" fill="none" stroke="#D7D5CB" stroke-width="20"/>
+          <!-- 地铁 7 号线 -->
+          <path d="M 430 250 C 520 168 620 150 700 170 C 800 194 860 206 930 204 C 990 202 1040 214 1090 238" fill="none" stroke="#2064A9" stroke-width="8" stroke-dasharray="4 14" stroke-linecap="round"/>
+          <g fill="#FFFDF6" stroke="#2064A9" stroke-width="5"><circle cx="900" cy="205" r="13"/></g>
+          <!-- 校园到周边节点的连线 -->
+          <g fill="none" stroke="#102B36" stroke-width="3" stroke-dasharray="4 9" opacity=".3">
+            <path d="M 590 430 L 330 240"/><path d="M 590 430 L 251 500"/><path d="M 590 430 L 590 170"/><path d="M 590 430 L 900 210"/><path d="M 590 430 L 920 430"/><path d="M 590 430 L 520 680"/><path d="M 590 430 L 800 650"/><path d="M 590 430 L 396 555"/>
+          </g>
+          <!-- 装饰 -->
+          <g fill="#F0B24A"><circle cx="1280" cy="318" r="30" opacity=".5"/><circle cx="1280" cy="318" r="18"/></g>
+          <g fill="#F6DFA8"><circle cx="700" cy="300" r="10"/><circle cx="740" cy="280" r="6"/><circle cx="470" cy="420" r="8"/></g>
+          <!-- SM广场：在原公交站点位置绘制的小商场几何图形（标记由 #aroundNodes 的 sm-plaza 节点叠加在上方） -->
+          <g id="aroundSmMall" stroke="#102B36" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <ellipse cx="520" cy="737" rx="79" ry="8" fill="#102B36" opacity=".14" stroke="none"/>
+            <rect x="458" y="668" width="124" height="64" rx="7" fill="#FFF1D0"/>
+            <path d="M 454 671 L 470 648 H 570 L 586 671 Z" fill="#E8A33D"/>
+            <rect x="451" y="669" width="138" height="15" rx="6" fill="#F7C45B"/>
+            <path d="M 469 727 V 690 Q 469 684 475 684 H 483 Q 484 690 484 697 V 727 Z" fill="#9ED5E5" stroke-width="3.5"/>
+            <path d="M 551 727 V 690 Q 551 684 557 684 H 571 Q 577 684 577 690 V 727 Z" fill="#9ED5E5" stroke-width="3.5"/>
+            <path d="M 470 684 V 727 M 557 684 V 727" fill="none" stroke-width="2.4"/>
+            <path d="M 461 714 H 480 M 555 714 H 577" fill="none" stroke="#FFFDF6" stroke-width="3.2"/>
+            <rect x="489" y="676" width="62" height="13" rx="4" fill="#2064A9" stroke-width="3"/>
+            <rect x="498" y="692" width="44" height="40" rx="4" fill="#B6E3EE" stroke-width="3.5"/>
+            <path d="M 520 693 V 731" fill="none" stroke-width="2.5"/>
+            <circle cx="527" cy="715" r="2.2" fill="#2064A9" stroke="none"/>
+            <path d="M 478 732 H 505 M 535 732 H 562" fill="none" stroke-width="4"/>
+          </g>
+        </svg>
+        <button class="around-campus" id="aroundCampus" type="button" aria-label="苏州城市学院 · 校园，点击返回校园导览" title="点击返回校园导览">
+          <img src="assets/img/campus-assets/campus-map-v5.jpg" alt="" draggable="false">
+          <span class="around-campus-go" aria-hidden="true">← 回到校园</span>
+          <span class="around-campus-label">苏州城市学院 · 校园</span>
+        </button>
+        <div class="around-nodes" id="aroundNodes"></div>
+        <span class="around-tag">周边环境示意 · 非精确方位</span>
+      </section>
+
+      <!-- ============ 周边 · 上方山森林动物世界（动物园贴纸图鉴） ============ -->
+      <section class="zoo-view" id="zooView" aria-label="上方山森林动物世界 · 动物园贴纸图鉴" hidden>
+        <header class="zoo-head">
+          <div class="zoo-brand">
+            <span class="zoo-seal">兽</span>
+            <div class="zoo-brand-text"><b>上方山森林动物世界</b><small>SHANGFANGSHAN FOREST ANIMAL WORLD · 周边生态手账</small></div>
+          </div>
+          <span class="zoo-pill">苏州 · 上方山 · 周边生态</span>
+          <button class="zoo-back" id="zooBack" type="button" aria-label="返回周边地图导览">← 返回周边地图</button>
+        </header>
+
+        <div class="zoo-main">
+          <div class="zoo-hero">
+            <div class="zoo-hero-copy">
+              <span class="zoo-kicker">NEIGHBOURS IN THE FOREST · 森林里的邻居</span>
+              <h2>去动物园，<br>和贴纸里的朋友见个面。</h2>
+              <p class="zoo-lead">就在上方山旁。点一枚动物贴纸，看手绘与实拍在左侧相遇。</p>
+            </div>
+            <div class="zoo-deck" id="zooDeck">
+              <figure class="zoo-frame">
+                <div class="zoo-window" id="zooWindow">
+                  <img class="zoo-real" id="zooReal" alt="" draggable="false">
+                  <img class="zoo-spot" id="zooSpot" alt="" draggable="false">
+                  <span class="zoo-badge" id="zooBadge"><i></i><span id="zooBadgeText">园内实拍</span></span>
+                </div>
+                <figcaption class="zoo-caption">
+                  <span class="zoo-no" id="zooNo">01</span>
+                  <span class="zoo-caption-text"><b id="zooName">火烈鸟</b><small id="zooKind">REAL PHOTO × STICKER</small></span>
+                </figcaption>
+              </figure>
+              <button class="zoo-sticker-wrap" id="zooStickerWrap" type="button" aria-label="点一下动物贴纸">
+                <img class="zoo-sticker" id="zooSticker" alt="" draggable="false">
+              </button>
+            </div>
+            <div class="zoo-tabs" id="zooTabs" role="tablist" aria-label="有园内实拍的动物"></div>
+            <p class="zoo-hint" id="zooHint">移动鼠标：实拍与贴纸错层联动 <em>·</em> 点贴纸试试</p>
+          </div>
+
+          <aside class="zoo-album" aria-label="上方山动物贴纸册">
+            <div class="zoo-album-head">
+              <div><span class="zoo-album-kicker">STICKER FIELD GUIDE</span><h3>上方山动物贴纸册</h3></div>
+              <span class="zoo-count"><b>18</b> 枚手绘贴纸</span>
+            </div>
+            <div class="zoo-sec"><b>动物贴纸</b><span><i class="zoo-real-mark">实拍</i> 带标的 3 枚有园内实拍；点其他贴纸也能放大看</span></div>
+            <div class="zoo-grid zoo-grid-animals" id="zooAnimals"></div>
+            <div class="zoo-sec"><b>游园场景贴纸</b><span>木门 · 游船 · 湖面 · 游客中心 · 栈道 · 远山</span></div>
+            <div class="zoo-grid zoo-grid-scenes" id="zooScenes"></div>
+            <div class="zoo-note"><span class="zoo-note-dot"></span><span id="zooNoteText">森林里的 12 位动物朋友，等你一一点名。</span></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ 周边 · 石湖景区（湖光山色手账） ============ -->
+      <section class="zoo-view shihu-view" id="shihuView" aria-label="石湖景区 · 湖光山色手账" hidden>
+        <header class="zoo-head">
+          <div class="zoo-brand">
+            <span class="zoo-seal">湖</span>
+            <div class="zoo-brand-text"><b>石湖景区</b><small>SHIHU SCENIC AREA · 湖光山色手账</small></div>
+          </div>
+          <span class="zoo-pill">苏州 · 石湖 · 上方山</span>
+          <button class="zoo-back" id="shihuBack" type="button" aria-label="返回周边地图导览">← 返回周边地图</button>
+        </header>
+
+        <div class="zoo-main">
+          <div class="zoo-hero">
+            <div class="zoo-hero-copy">
+              <span class="zoo-kicker">LAKE · BRIDGE · PAVILION · 湖光入画</span>
+              <h2>一湖映山，<br>把石湖的晨昏收进手账。</h2>
+              <p class="zoo-lead">行春桥的九孔、天镜阁的重檐，还有晚霞里的塔影与湖光。<br>点一张实拍，让手绘贴纸落在右上角。</p>
+            </div>
+            <div class="zoo-deck" id="shihuDeck">
+              <figure class="zoo-frame">
+                <div class="zoo-window" id="shihuWindow">
+                  <img class="zoo-real" id="shihuReal" alt="" draggable="false">
+                  <span class="zoo-badge" id="shihuBadge"><i></i><span id="shihuBadgeText">石湖实拍</span></span>
+                </div>
+                <figcaption class="zoo-caption">
+                  <span class="zoo-no" id="shihuNo">01</span>
+                  <span class="zoo-caption-text"><b id="shihuName">金辉桥影</b><small id="shihuKind">REAL PHOTO × STICKER</small></span>
+                </figcaption>
+              </figure>
+              <button class="zoo-sticker-wrap" id="shihuStickerWrap" type="button" aria-label="点一下石湖贴纸">
+                <img class="zoo-sticker" id="shihuSticker" alt="行春桥手绘贴纸" draggable="false">
+              </button>
+            </div>
+            <div class="zoo-tabs" id="shihuTabs" role="tablist" aria-label="石湖景区实拍"></div>
+            <p class="zoo-hint" id="shihuHint">移动鼠标：实拍与贴纸错层联动 <em>·</em> 点贴纸试试</p>
+          </div>
+
+          <aside class="shihu-album" aria-label="石湖双景贴纸">
+            <div class="zoo-album-head">
+              <div><span class="zoo-album-kicker">SHIHU STICKER SHEET</span><h3>石湖双景贴纸</h3></div>
+              <span class="zoo-count"><b>2</b> 枚手绘长卷</span>
+            </div>
+            <button class="shihu-card shihu-card-bridge is-active" type="button" data-shihu-sticker="bridge" data-shihu-photo="golden-bridge" aria-label="行春桥贴纸，点击查看金辉桥影实拍">
+              <span class="shihu-card-head"><span class="shihu-card-no">01</span><span class="shihu-card-name">行春桥</span><span class="shihu-card-tag">九孔石桥 · 石湖串月</span></span>
+              <span class="shihu-card-art"><img src="assets/img/shihu/stickers/xingchun-bridge.png" alt="行春桥手绘贴纸" draggable="false"></span>
+              <span class="shihu-card-desc">九孔连缀，桥影入湖。秋夜月光穿过桥洞，便有了“石湖串月”。</span>
+            </button>
+            <button class="shihu-card shihu-card-pavilion" type="button" data-shihu-sticker="pavilion" data-shihu-photo="tianjing-pavilion" aria-label="天镜阁贴纸，点击查看湖上楼阁实拍">
+              <span class="shihu-card-head"><span class="shihu-card-no">02</span><span class="shihu-card-name">天镜阁</span><span class="shihu-card-tag">湖心楼阁 · 三重檐</span></span>
+              <span class="shihu-card-body">
+                <span class="shihu-card-art"><img src="assets/img/shihu/stickers/tianjing-pavilion.png" alt="天镜阁手绘贴纸" draggable="false"></span>
+                <span class="shihu-card-desc">三层重檐的湖心楼阁，粉墙黛瓦倒映水中，像一座浮在石湖上的方舟。</span>
+              </span>
+            </button>
+            <div class="zoo-note"><span class="zoo-note-dot"></span><span id="shihuNoteText">夕阳把湖面染成金色，行春桥与倒影里的桥洞串成一弯月。</span></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ 左侧：地标实拍 × 倾斜贴纸（悬停 / 点按点位时出现） ============ -->
+      <aside class="photo-stage" id="photoStage" aria-hidden="true">
+        <div class="photo-deck" id="photoDeck">
+          <figure class="photo-frame">
+            <div class="photo-window">
+              <img class="photo-real" id="photoReal" alt="" draggable="false">
+              <span class="photo-sheen" aria-hidden="true"></span>
+              <span class="photo-badge"><i></i>校园实拍</span>
+            </div>
+            <figcaption class="photo-caption">
+              <span class="photo-no" id="photoNo">01</span>
+              <span class="photo-caption-text"><b id="photoName"></b><small>REAL PHOTO × STICKER</small></span>
+            </figcaption>
+          </figure>
+          <button class="photo-sticker-wrap" id="photoStickerWrap" type="button" aria-label="点一下贴纸">
+            <img class="photo-sticker" id="photoSticker" alt="" draggable="false">
+          </button>
+        </div>
+        <p class="photo-hint">移动或点按：照片与贴纸联动 <em>·</em> 点贴纸试试</p>
+      </aside>
+
+      <!-- ============ 顶部栏 ============ -->
+      <header class="map-topbar">
+        <div class="m-brand">
+          <span class="m-seal">翠</span>
+          <div class="m-brand-text"><b>翠微有信 · 城院地图导览</b><small>SUZHOU CITY UNIVERSITY · CAMPUS &amp; NEIGHBOURHOOD GUIDE</small></div>
+        </div>
+        <div class="mode-switch" role="tablist" aria-label="导览模式">
+          <button class="mode-btn is-active" type="button" data-mode="campus" role="tab" aria-selected="true">校园导览</button>
+          <button class="mode-btn" type="button" data-mode="around" role="tab" aria-selected="false">周边环境</button>
+        </div>
+        <div class="m-top-right"><span class="m-pill">苏州 · 吴中 · 吴中大道 1188 号</span></div>
+      </header>
+
+      <!-- ============ 左下角：地图控制 + 文化手账快捷入口 ============ -->
+      <div class="map-controls" id="mapControls" aria-label="地图缩放控制">
+        <button type="button" data-act="in" aria-label="放大地图">＋</button>
+        <button type="button" data-act="out" aria-label="缩小地图">－</button>
+        <button type="button" data-act="reset" aria-label="重置地图视图" title="重置地图视图">⤢</button>
+      </div>
+      <aside class="mini-guide" id="miniGuide" aria-label="文化手账入口">
+        <div class="mg-title"><span class="mg-kicker">CULTURE STICKER BOOK</span><b id="mgTitle">城院地图导览</b></div>
+        <div class="mg-links">
+          <button type="button" data-story-page="scenery">校园风景</button>
+          <button type="button" data-story-page="windows">四时窗景</button>
+          <button type="button" data-story-page="culture">文化建设</button>
+          <button type="button" data-story-page="postcard">贴纸明信片</button>
+        </div>
+      </aside>
+      <p class="map-hint" id="mapHint">悬停 / 点按标记：左侧看实拍 × 贴纸 · 拖动 / 滚轮缩放 · 点位为示意</p>
+
+      <!-- ============ 右下角：打开文化手账（贴纸 H5） ============ -->
+      <button class="story-fab" id="openStory" type="button" aria-label="打开文化手账贴纸 H5">
+        <span class="fab-art fab-art-book" aria-hidden="true"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><g stroke="#102B36" stroke-width="2.8" stroke-linejoin="round"><rect x="8" y="16" width="35" height="42" rx="5" fill="#67B4A4" transform="rotate(-13 26 37)"/><rect x="15" y="17" width="35" height="42" rx="5" fill="#F4CA6E" transform="rotate(9 32 38)"/><rect x="15" y="10" width="36" height="44" rx="5" fill="#FFF9EA"/></g><circle cx="42" cy="20" r="4.2" fill="#E8A33D"/><path d="M22 22 H33 M22 28 H38" stroke="#102B36" stroke-width="2.4" stroke-linecap="round"/><path d="M23 37 Q29 30 34 36 Q39 33 43 37" fill="none" stroke="#2B8C7F" stroke-width="2.4" stroke-linecap="round"/><rect x="23" y="42" width="20" height="4.5" rx="2.2" fill="#D95545"/></svg></span>
+        <span class="fab-text"><b>打开文化手账</b><small>几何卡纸堆 · 可收集手账</small></span>
+        <span class="fab-arrow" aria-hidden="true">↗</span>
+      </button>
+
+      <!-- ============ 地点信息面板 ============ -->
+      <aside class="info-panel" id="infoPanel" aria-live="polite" hidden></aside>
+
+      <!-- ============ 故事 H5（iframe） ============ -->
+      <div class="story-frame" id="storyFrameWrap" hidden>
+        <iframe id="storyFrame" title="翠微有信 · 文化贴纸手账" allow="fullscreen"></iframe>
+      </div>
+
+      <!-- ============ 地图 ↔ 文化手账：五色竖条擦除转场（沿用 story.html 的 .wipe） ============ -->
+      <div class="map-wipe" id="mapWipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <!-- 竖屏提示 -->
+  <div class="rotate-gate" id="rotateGate" aria-label="横屏提示">
+    <div class="gate-card">
+      <div class="gate-art" aria-hidden="true">
+        <span class="gate-phone"></span><span class="gate-arrow">↻</span>
+      </div>
+      <p class="gate-kicker">CUIHUI YOUXIN · 地图导览</p>
+      <h2>请横屏观看</h2>
+      <p>手机请把屏幕横过来：地图可单指拖动、双指缩放；所有点位、贴纸和卡片都只要轻点就能打开。</p>
+      <button class="gate-btn" id="gateContinue" type="button">仍要竖屏预览</button>
+    </div>
+  </div>
+</div>
+<script src="assets/js/sfx.js?v=18.1"></script>
+<script src="assets/js/map.js?v=18.1"></script>
+</body>
+</html>

@@ -1,0 +1,1248 @@
+/* =====================================================================
+   翠微有信 · 可收集的城院文化手账（v15 · 山水背景板点亮）
+   五章：封面 / 校园风景拼贴 / 四时窗景 / 文化建设 / 贴纸明信片 DIY
+   核心闭环：互动 → 获得收集物弹窗 → 三类背包 → 明信片自由拼贴 → 保存 PNG
+   ===================================================================== */
+(function () {
+  'use strict';
+  var F = window.FLAT || {};
+  if (!F.ICONS || !F.SCENERY || !F.WINDOWS || !F.CULTURE) return;
+  var SCENERY_ART = window.SCENERY_ART || null;
+  var SFX = window.CUIHUI_SFX || { play: function () {} };
+  function sound(name) { try { SFX.play(name); } catch (e) {} }
+  var $ = function (s, el) { return (el || document).querySelector(s); };
+  var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+  var BOX_W = 1440, BOX_H = 810, PC_W = 800, PC_H = 500;
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var EMBED = (window.self !== window.top) || /[?&]from=map\b/.test(location.search);
+  var artboard = $('#artboard'), stage = $('#stage'), wipeEl = $('#wipe'), toastEl = $('#toast');
+  var rewardLayer = $('#rewardLayer'), bagLayer = $('#bagLayer'), imageModal = $('#imageModal');
+  var pcSvg = $('#pcSvg');
+  var toastTimer = null, currentReward = null, currentScale = 1;
+
+  var TITLES = { cover: '00 / 封面', scenery: '01 / 校园风景', windows: '02 / 四时窗景', culture: '03 / 文化建设', postcard: '04 / 贴纸明信片' };
+  var HINTS = {
+    cover: '点按信封上的火漆印，拆开这封城院来信',
+    scenery: '点选下方图签 → 点/拖动剪影点亮 → 任意拖动风物，白色手柄缩放、圆柄旋转 → 调四季天气后保存',
+    windows: '四幅动态窗画：点亮每一扇窗，收下四枚明信片火漆印',
+    culture: '点选文化徽章 → 点对应虚线圆；完成五项收齐十枚文化贴纸',
+    postcard: '打开背包选素材，拖一拖、转一转，DIY 一张你的翠微明信片'
+  };
+  var PAGE_ORDER = ['scenery', 'windows', 'culture', 'postcard'];
+
+  // ---------- 收集物数据 ----------
+  var STICKER_INFO = {
+    drum: { name: '堂鼓', w: 268, h: 438 },
+    stage: { name: '昆曲戏台', w: 440, h: 353 },
+    'opera-pink': { name: '粉墨旦角', w: 197, h: 450 },
+    'opera-blue': { name: '青衫老生', w: 222, h: 450 },
+    'opera-mint': { name: '水袖小生', w: 192, h: 450 },
+    'opera-red': { name: '朱衣将相', w: 197, h: 450 },
+    pipa: { name: '琵琶', w: 203, h: 440 },
+    musician: { name: '琴师', w: 334, h: 440 },
+    guzheng: { name: '古筝', w: 355, h: 440 },
+    melody: { name: '曲韵流云', w: 440, h: 170 }
+  };
+  var STICKERS = Object.keys(STICKER_INFO).map(function (id) {
+    var o = STICKER_INFO[id];
+    return { id: id, name: o.name, w: o.w, h: o.h, img: 'assets/img/culture-stickers/' + id + '.png' };
+  });
+  var STICKER_BY_ID = {};
+  STICKERS.forEach(function (s) { STICKER_BY_ID[s.id] = s; });
+  var CULTURE_REWARDS = {
+    heritage: ['drum', 'stage'],
+    kunqu: ['opera-pink', 'opera-blue', 'opera-mint', 'opera-red'],
+    pingtan: ['pipa', 'musician'],
+    academy: ['guzheng'],
+    cityclass: ['melody']
+  };
+  var CULTURE_BY_ID = {}, WINDOW_BY_ID = {};
+  F.CULTURE.forEach(function (c) { CULTURE_BY_ID[c.id] = c; });
+  F.WINDOWS.forEach(function (w) { WINDOW_BY_ID[w.id] = w; });
+
+  // v15：透明底几何插画（scenery-art.js）；window8 → 左下角“一面小墙 + 镂空花窗”
+  var SC_ART = SCENERY_ART ? SCENERY_ART.POS : {};
+  var ENV_OPTIONS = {
+    season: [['spring', '春'], ['summer', '夏'], ['autumn', '秋'], ['winter', '冬']],
+    time: [['day', '白天'], ['night', '夜晚']],
+    weather: [['sunny', '晴天'], ['rain', '雨天']]
+  };
+  var ENV_LABEL = {
+    season: { spring: '春', summer: '夏', autumn: '秋', winter: '冬' },
+    time: { day: '白天', night: '夜晚' },
+    weather: { sunny: '晴天', rain: '雨天' }
+  };
+  var SEAL_PAL = {
+    spring: ['#C95545', '#8C2F28', '#F8D9A2', '#5F1D19'],
+    summer: ['#D98A42', '#934B23', '#FFE6B0', '#63301A'],
+    autumn: ['#BE5935', '#7E311E', '#F8D58B', '#572014'],
+    winter: ['#4B7D9F', '#214963', '#DDF2F7', '#153548']
+  };
+
+  var state = {
+    page: 'cover', busy: false, gateDismissed: false, coverStamped: false, coverOpening: false,
+    scenery: { placed: {}, selected: null, season: 'spring', time: 'day', weather: 'sunny', saved: [], boardSeq: 0, layout: {} },
+    windows: { done: {}, active: 'spring' },
+    culture: { done: {}, selected: null },
+    postcard: { backgroundId: null, items: [], selected: null, seq: 0, savedOnce: false, sealId: null, bagTab: 'stickers' },
+    bagTab: 'boards'
+  };
+
+  // ---------- 小工具 ----------
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+  function toast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('is-show'); }, 2700);
+  }
+  function wiggle(el) {
+    if (!el) return;
+    sound('wrong');
+    el.classList.remove('is-wrong'); void el.offsetWidth; el.classList.add('is-wrong');
+    setTimeout(function () { el.classList.remove('is-wrong'); }, 420);
+  }
+  function fitStage() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var portrait = vh > vw * 1.05 && vw < 900;
+    if (portrait && !state.gateDismissed && !EMBED) document.body.classList.add('show-gate');
+    else document.body.classList.remove('show-gate');
+    // v18 手机横向适配：不再把整个固定画板缩到极小；按宽度铺满，允许纵向轻滑查看下方票根/侧栏
+    var mobileLandscape = vw <= 960 && vw > vh && vh < 620;
+    document.body.classList.toggle('is-mobile-landscape', mobileLandscape);
+    var s, ox, oy;
+    if (mobileLandscape) {
+      s = vw / BOX_W; ox = 0; oy = 0;
+      stage.style.width = '100%'; stage.style.height = Math.ceil(BOX_H * s) + 'px'; stage.style.bottom = 'auto';
+    } else {
+      stage.style.width = ''; stage.style.height = ''; stage.style.bottom = '';
+      s = Math.min(vw / BOX_W, vh / BOX_H);
+      ox = (vw - BOX_W * s) / 2; oy = (vh - BOX_H * s) / 2;
+    }
+    currentScale = s;
+    artboard.style.transform = 'translate(' + ox.toFixed(2) + 'px,' + oy.toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
+  }
+  function popBurst(target) {
+    if (reduceMotion || !target) return;
+    var r = target.getBoundingClientRect(), ar = artboard.getBoundingClientRect();
+    var sx = ar.width / BOX_W, sy = ar.height / BOX_H;
+    var x = (r.left - ar.left) / sx + (r.width / sx) / 2, y = (r.top - ar.top) / sy + (r.height / sy) / 2;
+    var host = document.createElement('div');
+    host.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:0;height:0;z-index:88;pointer-events:none;';
+    artboard.appendChild(host);
+    var colors = ['#E8A33D', '#2064A9', '#4D957C', '#A63C31', '#FFFDF6', '#F0B24A', '#CDEBEA'];
+    for (var i = 0; i < 16; i++) {
+      var bit = document.createElement('i'); bit.className = 'confetti-bit';
+      bit.style.cssText = 'position:absolute;left:-5px;top:-5px;width:' + (5 + (i % 4)) + 'px;height:' + (7 + (i % 3)) + 'px;background:' + colors[i % colors.length] + ';border-radius:' + (i % 3 === 0 ? '50%' : '2px') + ';';
+      host.appendChild(bit);
+      var ang = (Math.PI * 2 * i) / 16 + Math.random() * .35, dist = 52 + Math.random() * 70;
+      if (bit.animate) bit.animate([
+        { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+        { transform: 'translate(' + (Math.cos(ang) * dist).toFixed(1) + 'px,' + (Math.sin(ang) * dist).toFixed(1) + 'px) rotate(' + Math.round(100 + Math.random() * 200) + 'deg) scale(.3)', opacity: 0 }
+      ], { duration: 640 + Math.random() * 160, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+    }
+    setTimeout(function () { if (host.parentNode) host.remove(); }, 900);
+  }
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var im = new Image(); im.onload = function () { resolve(im); }; im.onerror = function () { reject(new Error('image load failed')); }; im.src = src;
+    });
+  }
+
+  // ---------- 收集物派生 / 进度 ----------
+  function ownedStickerIds() {
+    var out = [];
+    F.CULTURE.forEach(function (c) { if (state.culture.done[c.id]) out = out.concat(CULTURE_REWARDS[c.id]); });
+    return out;
+  }
+  function ownedSealIds() { return F.WINDOWS.filter(function (w) { return !!state.windows.done[w.id]; }).map(function (w) { return w.id; }); }
+  function ownedTotal() { return state.scenery.saved.length + ownedSealIds().length + ownedStickerIds().length; }
+  function chapterDone(p) {
+    if (p === 'scenery') return Object.keys(state.scenery.placed).length === F.SCENERY.length;
+    if (p === 'windows') return ownedSealIds().length === F.WINDOWS.length;
+    if (p === 'culture') return Object.keys(state.culture.done).length === F.CULTURE.length;
+    if (p === 'postcard') return state.postcard.savedOnce;
+    return false;
+  }
+  function updateChrome() {
+    var total = ownedTotal(), max = 4 + F.WINDOWS.length + STICKERS.length;
+    var bc = $('#bagCount'); if (bc) bc.textContent = total;
+    var dp = $('#dockProgress'); if (dp) dp.textContent = '收集物 ' + total + ' / ' + max;
+    var tc = $('#topChapter'); if (tc) tc.textContent = TITLES[state.page] || '';
+    var dh = $('#dockHint'); if (dh) dh.textContent = HINTS[state.page] || '';
+    var bo = $('#bagOwned'); if (bo) bo.textContent = total;
+    var tb = $('#tabCountBoards'); if (tb) tb.textContent = state.scenery.saved.length + ' / 4';
+    var ts = $('#tabCountSeals'); if (ts) ts.textContent = ownedSealIds().length + ' / 4';
+    var tk = $('#tabCountStickers'); if (tk) tk.textContent = ownedStickerIds().length + ' / ' + STICKERS.length;
+    var next = null;
+    for (var i = 0; i < PAGE_ORDER.length; i++) if (PAGE_ORDER[i] !== state.page && !chapterDone(PAGE_ORDER[i])) { next = PAGE_ORDER[i]; break; }
+    $$('#dockNav .ticket').forEach(function (b) {
+      var p = b.dataset.goto;
+      b.classList.toggle('is-active', p === state.page);
+      b.classList.toggle('is-done', chapterDone(p));
+      b.classList.toggle('is-next', p === next);
+    });
+    artboard.dataset.page = state.page;
+  }
+
+  // ---------- 页面切换 ----------
+  function swapPage(target) {
+    $$('.page').forEach(function (p) { p.classList.toggle('is-active', p.dataset.page === target); });
+    state.page = target;
+    artboard.dataset.page = target;
+    if (target === 'scenery') renderScenery();
+    if (target === 'windows') renderWindowsProgress();
+    if (target === 'culture') renderCulture();
+    if (target === 'postcard') renderPostcard();
+    if (target === 'cover') renderCoverState();
+    updateChrome();
+    try { history.replaceState(null, '', '#' + target); } catch (e) {}
+    if (document.body.classList.contains('is-mobile-landscape')) { var mv = $('#viewport'); if (mv) mv.scrollTop = 0; }
+  }
+  function goPage(target) {
+    if (!TITLES[target] || target === state.page || state.busy) return;
+    sound('page');
+    state.scenery.selected = null; state.culture.selected = null;
+    if (reduceMotion) { swapPage(target); return; }
+    state.busy = true;
+    wipeEl.classList.add('is-snap'); wipeEl.classList.remove('is-in', 'is-out');
+    void wipeEl.offsetWidth;
+    wipeEl.classList.remove('is-snap'); wipeEl.classList.add('is-in');
+    setTimeout(function () {
+      swapPage(target);
+      wipeEl.classList.remove('is-in'); wipeEl.classList.add('is-out');
+      setTimeout(function () {
+        wipeEl.classList.add('is-snap'); wipeEl.classList.remove('is-out'); wipeEl.classList.remove('is-snap'); state.busy = false;
+      }, 420);
+    }, 340);
+  }
+  function pageFromHash() {
+    var h = (location.hash || '').replace(/^#/, '');
+    return ['cover', 'scenery', 'windows', 'culture', 'postcard'].indexOf(h) >= 0 ? h : null;
+  }
+
+  // ---------- 封面 ----------
+  function renderCoverState() {
+    var env = $('#coverEnv'), btn = $('#coverSeal');
+    if (!env) return;
+    env.classList.toggle('is-open', state.coverStamped);
+    btn.classList.toggle('is-pressed', state.coverStamped);
+    var em = btn.querySelector('em'); if (em) em.textContent = state.coverStamped ? '拆开啦 · 再点进入' : '点我拆信';
+  }
+  function openCover() {
+    if (state.coverOpening) return;
+    // v16：拆开信封后第一站是校园导览地图；文化手账从地图上的“卡纸堆”图标进入
+    function enterMapAfterEnvelope() {
+      state.coverOpening = false;
+      if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'cyyx-back-to-map' }, '*');
+      else location.href = 'map.html';
+    }
+    if (state.coverStamped) { enterMapAfterEnvelope(); return; }
+    state.coverOpening = true; state.coverStamped = true;
+    sound('envelope');
+    var btn = $('#coverSeal'); btn.classList.add('is-pressed');
+    $('#coverEnv').classList.add('is-open'); btn.querySelector('em').textContent = '拆开啦 · 去看校园地图';
+    popBurst(btn); toast('火漆印已揭下 · 正在展开城院校园导览地图…');
+    setTimeout(enterMapAfterEnvelope, reduceMotion ? 80 : 980);
+  }
+
+  // ---------- 01 校园风景：可调色拼贴板 ----------
+  var SC_PAL = {
+    spring: { sky: ['#BCE5EA', '#F8F0DA'], sun: '#F4C657', cloud: 'rgba(255,253,246,.92)', far: '#A8D5C4', mid: '#75B5A2', ground: '#8CCB7E', ground2: '#5DA57A', water: ['#7CC9DB', '#4FAAC5'], tree: ['#3E9278', '#6FB77F', '#2C7C66'], accent: '#F2B1C0', ridge: '#D1EBDD' },
+    summer: { sky: ['#9FD9F1', '#EFF8E8'], sun: '#FFDD75', cloud: 'rgba(255,255,248,.94)', far: '#8FCDC1', mid: '#55AE95', ground: '#71C887', ground2: '#3D9D70', water: ['#5EC4DD', '#2E9ABC'], tree: ['#2C8A6B', '#60B876', '#1D705A'], accent: '#F58FA8', ridge: '#D0EFE3' },
+    autumn: { sky: ['#F6D5A0', '#FFF0D6'], sun: '#F2A84C', cloud: 'rgba(255,247,229,.9)', far: '#D0B181', mid: '#AA8B64', ground: '#DDB36A', ground2: '#B18346', water: ['#78BBCB', '#4DA1B5'], tree: ['#C76A42', '#E6A24B', '#98512E'], accent: '#E78140', ridge: '#F0D9B0' },
+    winter: { sky: ['#D8EAF4', '#F8FAF5'], sun: '#F7F1D5', cloud: 'rgba(255,255,255,.92)', far: '#BFD6E0', mid: '#9ABBBD', ground: '#E8F2ED', ground2: '#C7DDDA', water: ['#A4D1E0', '#70B8CB'], tree: ['#789DA7', '#A7C7CA', '#5D8693'], accent: '#FFFFFF', ridge: '#EDF5F2' }
+  };
+  var scArtCache = {};
+  function loadScArt(id, cfg) {
+    var pos = SC_ART[id], key = id + '|' + cfg.season + '|' + cfg.time + '|' + cfg.weather;
+    if (scArtCache[key]) return scArtCache[key];
+    var art = SCENERY_ART ? SCENERY_ART.svg(id, cfg) : '';
+    if (!pos || !art) return Promise.resolve(null);
+    // 载入离屏截图用的 SVG：显式给宽高，颜色/灯火已随当前环境生成
+    var svg = art.replace('<svg ', '<svg width="' + Math.round(pos.w * 2) + '" height="' + Math.round(pos.h * 2) + '" ');
+    scArtCache[key] = loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+    return scArtCache[key];
+  }
+  function drawCloud(ctx, x, y, s, color) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = color;
+    ctx.beginPath(); ctx.ellipse(0, 16, 63, 22, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-24, 0, 22, 0, Math.PI * 2); ctx.arc(4, -10, 28, 0, Math.PI * 2); ctx.arc(30, 3, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function drawSceneryBase(ctx, cfg) {
+    var p = SC_PAL[cfg.season], W = 940, H = 580;
+    ctx.save(); ctx.clearRect(0, 0, W, H);
+    var sky = ctx.createLinearGradient(0, 0, 0, 370); sky.addColorStop(0, p.sky[0]); sky.addColorStop(1, p.sky[1]); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    if (cfg.time === 'day') {
+      var halo = ctx.createRadialGradient(818, 92, 18, 818, 92, 132); halo.addColorStop(0, 'rgba(255,239,177,.66)'); halo.addColorStop(1, 'rgba(255,239,177,0)'); ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(818, 92, 132, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = p.sun; ctx.beginPath(); ctx.arc(818, 92, 53, 0, Math.PI * 2); ctx.fill();
+    }
+    drawCloud(ctx, 138, 116, 1.0, p.cloud); drawCloud(ctx, 379, 74, .68, p.cloud); drawCloud(ctx, 642, 128, .52, p.cloud);
+    // 远山
+    ctx.fillStyle = p.far; ctx.beginPath(); ctx.moveTo(0, 312); ctx.bezierCurveTo(95, 252, 180, 248, 272, 292); ctx.bezierCurveTo(370, 228, 466, 222, 558, 284); ctx.bezierCurveTo(655, 230, 748, 244, 824, 280); ctx.bezierCurveTo(882, 260, 924, 272, 940, 290); ctx.lineTo(940, 390); ctx.lineTo(0, 390); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = p.mid; ctx.beginPath(); ctx.moveTo(0, 345); ctx.bezierCurveTo(106, 300, 204, 306, 314, 342); ctx.bezierCurveTo(424, 302, 520, 316, 628, 340); ctx.bezierCurveTo(742, 300, 848, 320, 940, 342); ctx.lineTo(940, 418); ctx.lineTo(0, 418); ctx.closePath(); ctx.fill();
+    // 湖水
+    var water = ctx.createLinearGradient(0, 318, 0, 580); water.addColorStop(0, p.water[0]); water.addColorStop(1, p.water[1]); ctx.fillStyle = water; ctx.fillRect(0, 350, W, 230);
+    // v15 重绘的纯山水底：先留一江春水与日光/月光的波光倒影，建筑全部由上方剪影点亮后出现
+    if (cfg.time === 'day') {
+      ctx.save(); ctx.fillStyle = cfg.season === 'autumn' ? 'rgba(255,225,159,.42)' : 'rgba(255,246,205,.36)';
+      for (var gr = 0; gr < 7; gr++) { ctx.beginPath(); ctx.ellipse(816 - gr * 2.1, 376 + gr * 18, 53 - gr * 4.4, 4.2 - gr * .25, -.05, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    // 远岸绿带 / 浅滩
+    ctx.fillStyle = p.ridge; ctx.beginPath(); ctx.moveTo(0, 350); ctx.bezierCurveTo(140, 324, 270, 348, 402, 356); ctx.bezierCurveTo(530, 336, 710, 338, 940, 354); ctx.lineTo(940, 388); ctx.lineTo(0, 396); ctx.closePath(); ctx.fill();
+    // 前景左岸与右岸
+    ctx.fillStyle = p.ground; ctx.beginPath(); ctx.moveTo(0, 468); ctx.bezierCurveTo(112, 424, 240, 430, 372, 580); ctx.lineTo(0, 580); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = p.ground2; ctx.beginPath(); ctx.moveTo(0, 512); ctx.bezierCurveTo(100, 480, 200, 492, 270, 580); ctx.lineTo(0, 580); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = p.ground; ctx.beginPath(); ctx.moveTo(612, 580); ctx.bezierCurveTo(704, 492, 820, 480, 940, 500); ctx.lineTo(940, 580); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = p.ground2; ctx.beginPath(); ctx.moveTo(772, 580); ctx.bezierCurveTo(830, 526, 890, 520, 940, 532); ctx.lineTo(940, 580); ctx.closePath(); ctx.fill();
+    // 波纹
+    ctx.strokeStyle = 'rgba(230,250,253,.55)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    var waves = [[70, 414, 92], [176, 446, 78], [68, 492, 110], [338, 428, 72], [486, 402, 58], [674, 462, 80], [782, 520, 72], [408, 520, 108], [612, 492, 50]];
+    waves.forEach(function (w) { ctx.beginPath(); ctx.moveTo(w[0], w[1]); for (var i = 0; i < w[2]; i += 24) ctx.quadraticCurveTo(w[0] + i + 6, w[1] - 7, w[0] + i + 12, w[1]); ctx.stroke(); });
+    // 岸边树影
+    function tree(x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+    tree(48, 462, 37, p.tree[0]); tree(96, 480, 28, p.tree[1]); tree(32, 514, 25, p.tree[2]);
+    tree(838, 508, 31, p.tree[0]); tree(884, 492, 25, p.tree[1]); tree(920, 522, 28, p.tree[2]);
+    // 季节点缀：花瓣 / 荷叶 / 枫叶 / 雪点
+    ctx.save();
+    if (cfg.season === 'spring') { ctx.fillStyle = p.accent; [[130, 188], [246, 142], [448, 195], [532, 247], [766, 199], [638, 330]].forEach(function (a, i) { ctx.beginPath(); ctx.ellipse(a[0], a[1], 5 + i % 2, 3, (i + 1) * .6, 0, Math.PI * 2); ctx.fill(); }); }
+    if (cfg.season === 'summer') { ctx.fillStyle = 'rgba(42,146,111,.68)'; [[294, 496], [346, 522], [690, 528], [820, 464]].forEach(function (a, i) { ctx.beginPath(); ctx.ellipse(a[0], a[1], 24 + (i % 2) * 6, 8, -.14, 0, Math.PI * 2); ctx.fill(); }); ctx.fillStyle = p.accent; [[318, 490], [818, 455], [716, 528]].forEach(function (a) { ctx.beginPath(); ctx.arc(a[0], a[1], 5, 0, Math.PI * 2); ctx.fill(); }); }
+    if (cfg.season === 'autumn') { ctx.fillStyle = p.accent; [[120, 208], [216, 168], [472, 160], [574, 222], [734, 194], [858, 268], [362, 510]].forEach(function (a, i) { ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate((i % 3) * .6); ctx.beginPath(); ctx.moveTo(0, -7); ctx.quadraticCurveTo(9, -1, 0, 7); ctx.quadraticCurveTo(-9, -1, 0, -7); ctx.fill(); ctx.restore(); }); }
+    if (cfg.season === 'winter') { ctx.fillStyle = 'rgba(255,255,255,.86)'; [[164, 193], [304, 134], [518, 204], [688, 172], [806, 242], [108, 302], [898, 124], [408, 272]].forEach(function (a) { ctx.beginPath(); ctx.arc(a[0], a[1], 3, 0, Math.PI * 2); ctx.fill(); }); }
+    ctx.restore(); ctx.restore();
+  }
+  function drawNightOverlay(ctx, cfg) {
+    ctx.save(); var g = ctx.createLinearGradient(0, 0, 0, 580); g.addColorStop(0, 'rgba(7,22,48,.70)'); g.addColorStop(.56, 'rgba(8,28,52,.52)'); g.addColorStop(1, 'rgba(5,17,35,.66)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 940, 580);
+    var halo = ctx.createRadialGradient(808, 96, 24, 808, 96, 122); halo.addColorStop(0, 'rgba(255,244,180,.46)'); halo.addColorStop(1, 'rgba(255,244,180,0)'); ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(808, 96, 122, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFF3C4'; ctx.beginPath(); ctx.arc(808, 96, 40, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,235,.15)'; ctx.beginPath(); ctx.arc(795, 82, 8, 0, Math.PI * 2); ctx.arc(821, 110, 5, 0, Math.PI * 2); ctx.fill();
+    // 月光落在湖面上的碎银倒影
+    ctx.save(); ctx.fillStyle = 'rgba(255,244,185,.18)';
+    for (var mr = 0; mr < 7; mr++) { ctx.beginPath(); ctx.ellipse(809 + (mr % 2 ? 3 : -2), 368 + mr * 20, 38 - mr * 3.7, 3.8 - mr * .22, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    var stars = [[78, 58, 2], [144, 131, 1.5], [236, 72, 1.6], [338, 112, 2], [428, 52, 1.4], [516, 146, 1.8], [590, 74, 1.3], [672, 125, 2], [726, 50, 1.3], [890, 186, 1.8], [122, 226, 1.4], [372, 198, 1.3], [898, 48, 1.5], [48, 156, 1.3]];
+    ctx.fillStyle = 'rgba(255,247,207,.9)'; stars.forEach(function (a) { ctx.beginPath(); ctx.arc(a[0], a[1], a[2], 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
+  }
+  function drawRainOverlay(ctx, cfg) {
+    ctx.save();
+    ctx.fillStyle = cfg.time === 'night' ? 'rgba(15,39,59,.22)' : 'rgba(63,104,126,.13)'; ctx.fillRect(0, 0, 940, 580);
+    var seed = 73; function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    ctx.strokeStyle = cfg.time === 'night' ? 'rgba(206,234,246,.34)' : 'rgba(255,255,255,.61)'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    for (var i = 0; i < 96; i++) { var x = rnd() * 1040 - 40, y = rnd() * 590 - 30, len = 11 + rnd() * 20; ctx.globalAlpha = .45 + rnd() * .5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - len * .29, y + len); ctx.stroke(); }
+    ctx.strokeStyle = cfg.time === 'night' ? 'rgba(207,235,245,.32)' : 'rgba(245,254,255,.72)'; ctx.lineWidth = 1.6;
+    [[430, 481, 22], [468, 513, 34], [358, 446, 16], [712, 492, 20], [618, 531, 15]].forEach(function (a) { ctx.beginPath(); ctx.ellipse(a[0], a[1], a[2], a[2] * .24, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.ellipse(a[0], a[1], a[2] * .48, a[2] * .11, 0, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.restore();
+  }
+  // v17：校园风景也采用贴纸明信片同款自由拖拽 + 8柄缩放 + 顶部圆柄旋转
+  function scGetLayout(id) {
+    var p = SC_ART[id], l = state.scenery.layout[id];
+    return l || { x: p.x, y: p.y, rot: p.r, scale: 1 };
+  }
+  function scEnsureLayout(id) {
+    if (!state.scenery.layout[id]) { var p = SC_ART[id]; state.scenery.layout[id] = { x: p.x, y: p.y, rot: p.r, scale: 1 }; }
+    return state.scenery.layout[id];
+  }
+  function scFrameMarkup(id) {
+    var base = SC_ART[id], l = scGetLayout(id), w = base.w * l.scale, h = base.h * l.scale, hw = w / 2, hh = h / 2, pad = 9;
+    var out = '<g class="sc-transform-frame" data-sc-transform="' + id + '" transform="translate(' + l.x.toFixed(1) + ' ' + l.y.toFixed(1) + ') rotate(' + l.rot + ')">';
+    out += '<rect class="sc-frame" x="' + (-hw - pad).toFixed(1) + '" y="' + (-hh - pad).toFixed(1) + '" width="' + (2 * hw + pad * 2).toFixed(1) + '" height="' + (2 * hh + pad * 2).toFixed(1) + '" rx="10" fill="none" stroke="#FFFDF6" stroke-width="2.4" stroke-dasharray="7 4"/>';
+    out += '<line class="sc-rotate-line" x1="0" y1="' + (-hh - pad).toFixed(1) + '" x2="0" y2="' + (-hh - pad - 31).toFixed(1) + '" stroke="#FFFDF6" stroke-width="2" stroke-dasharray="3 3"/>';
+    [['nw', -hw - pad, -hh - pad], ['n', 0, -hh - pad], ['ne', hw + pad, -hh - pad], ['e', hw + pad, 0], ['se', hw + pad, hh + pad], ['s', 0, hh + pad], ['sw', -hw - pad, hh + pad], ['w', -hw - pad, 0]].forEach(function (a) {
+      out += '<g class="sc-handle sc-handle-' + a[0] + '" data-sc-handle="' + a[0] + '" transform="translate(' + a[1].toFixed(1) + ' ' + a[2].toFixed(1) + ')"><rect x="-7" y="-7" width="14" height="14" rx="3.5" fill="#FFFDF6" stroke="#102B36" stroke-width="2.3"/><path d="M-3.2 0 H3.2 M0 -3.2 V3.2" stroke="#102B36" stroke-width="1.5" stroke-linecap="round"/></g>';
+    });
+    out += '<g class="sc-handle sc-rotate-handle" data-sc-handle="rotate" transform="translate(0 ' + (-hh - pad - 32).toFixed(1) + ')"><circle r="15" fill="#F0B24A" stroke="#102B36" stroke-width="2.4"/><path d="M-5.4 1.4 A5.8 5.8 0 1 1 1.6 5.5" fill="none" stroke="#102B36" stroke-width="1.9" stroke-linecap="round"/><path d="M0.1 -2.8 L2.1 5.4 L-5.6 4.2 Z" fill="#102B36"/></g>';
+    return out + '</g>';
+  }
+  function scApplyDom(id) {
+    var l = scGetLayout(id), tr = 'translate(' + l.x.toFixed(1) + ' ' + l.y.toFixed(1) + ') rotate(' + l.rot + ') scale(' + l.scale.toFixed(4) + ')';
+    $$('#sceneryScene [data-building="' + id + '"]').forEach(function (el) { el.setAttribute('transform', tr); });
+    var fr = $('#sceneryScene [data-sc-transform="' + id + '"]'); if (fr) fr.setAttribute('transform', 'translate(' + l.x.toFixed(1) + ' ' + l.y.toFixed(1) + ') rotate(' + l.rot + ')');
+    var hit = $('.sc-slot[data-sc-slot="' + id + '"]'), base = SC_ART[id];
+    if (hit) {
+      hit.style.left = (l.x / 940 * 100).toFixed(3) + '%'; hit.style.top = (l.y / 580 * 100).toFixed(3) + '%';
+      hit.style.width = (base.w * l.scale / 940 * 100).toFixed(3) + '%'; hit.style.height = (base.h * l.scale / 580 * 100).toFixed(3) + '%';
+      hit.style.setProperty('--rot', l.rot + 'deg');
+    }
+  }
+  function scPoint(clientX, clientY) {
+    var svg = $('#sceneryScene .sc-unified-svg'), p = svg.createSVGPoint(); p.x = clientX; p.y = clientY;
+    var q = p.matrixTransform(svg.getScreenCTM().inverse()); return { x: q.x, y: q.y };
+  }
+  function scHitTest(p) {
+    var order = ['window8', 'lake', 'bridge', 'gate', 'pagoda', 'lib'];
+    for (var i = 0; i < order.length; i++) {
+      var id = order[i], base = SC_ART[id], l = scGetLayout(id), dx = p.x - l.x, dy = p.y - l.y, a = l.rot * Math.PI / 180;
+      var lx = dx * Math.cos(a) + dy * Math.sin(a), ly = -dx * Math.sin(a) + dy * Math.cos(a);
+      if (Math.abs(lx) <= base.w * l.scale / 2 && Math.abs(ly) <= base.h * l.scale / 2) return id;
+    }
+    return null;
+  }
+  function renderSceneryBackdrop() {
+    var host = $('#sceneryScene'); if (!host || !SCENERY_ART || !SCENERY_ART.scene) return;
+    // v17：同一张几何山水 SVG；每处风物可根据 layout 自由移动/缩放/旋转，选中时在同一 SVG 上叠加白色变换框。
+    var svg = SCENERY_ART.scene(state.scenery, state.scenery.placed, state.scenery.selected, state.scenery.layout);
+    if (state.scenery.selected) svg = svg.replace(/<\/svg>\s*$/, scFrameMarkup(state.scenery.selected) + '</svg>');
+    host.innerHTML = svg;
+  }
+  async function snapshotBoard(cfg) {
+    var cv = document.createElement('canvas'); cv.width = 1200; cv.height = 740;
+    var ctx = cv.getContext('2d'); if (!ctx) throw new Error('canvas unavailable');
+    // 保存的是同一幅“全部点亮”的统一场景快照，不依赖任何 DOM 叠层
+    var allPlaced = {}; F.SCENERY.forEach(function (it) { allPlaced[it.id] = true; });
+    var svg = SCENERY_ART.scene(cfg, allPlaced, null, state.scenery.layout);
+    var img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    return cv.toDataURL('image/png');
+  }
+  function boardConfigKey(cfg) { return cfg.season + '|' + cfg.time + '|' + cfg.weather; }
+  function sceneryLabel(cfg) { return ENV_LABEL.season[cfg.season] + ' · ' + ENV_LABEL.time[cfg.time] + ' · ' + ENV_LABEL.weather[cfg.weather]; }
+  function initSceneryControls() {
+    Object.keys(ENV_OPTIONS).forEach(function (kind) {
+      var host = { season: $('#seasonOpts'), time: $('#timeOpts'), weather: $('#weatherOpts') }[kind]; if (!host) return;
+      host.innerHTML = ENV_OPTIONS[kind].map(function (o) { return '<button class="ctrl-btn" type="button" data-env="' + kind + '" data-val="' + o[0] + '" aria-pressed="false">' + o[1] + '</button>'; }).join('');
+    });
+  }
+  function renderScenerySlots() {
+    var host = $('#scArtLayer'); if (!host) return;
+    host.innerHTML = F.SCENERY.map(function (it) {
+      var base = SC_ART[it.id], lay = scGetLayout(it.id), filled = !!state.scenery.placed[it.id];
+      var target = !filled && state.scenery.selected === it.id;
+      // 这里只保留透明的点击/无障碍热区与点亮后的名字纸签；建筑本体全部在主 SVG 里
+      var style = 'left:' + (lay.x / 940 * 100).toFixed(3) + '%;top:' + (lay.y / 580 * 100).toFixed(3) + '%;width:' + (base.w * lay.scale / 940 * 100).toFixed(3) + '%;height:' + (base.h * lay.scale / 580 * 100).toFixed(3) + '%;--rot:' + lay.rot + 'deg';
+      if (!filled) {
+        return '<button class="sc-slot is-silhouette' + (target ? ' is-target' : '') + '" type="button" data-sc-slot="' + it.id + '" style="' + style + '" aria-label="空白剪影：' + it.name + '，点击点亮" title="空白剪影 · 用下方风物图签点亮它">' +
+          '</button>';
+      }
+      return '<button class="sc-slot is-filled" type="button" data-sc-slot="' + it.id + '" style="' + style + '" aria-label="' + it.name + '，已点亮，点击查看">' +
+        '<span class="sc-art-tag">' + it.name + '</span></button>';
+    }).join('');
+  }
+  function renderSceneryTray() {
+    var host = $('#sceneryTray'); if (!host) return;
+    host.innerHTML = F.SCENERY.map(function (it) {
+      var used = !!state.scenery.placed[it.id], sel = state.scenery.selected === it.id;
+      return '<button class="sc-token' + (used ? ' is-used' : '') + (sel ? ' is-selected' : '') + '" type="button" data-sc-token="' + it.id + '" aria-pressed="' + (sel ? 'true' : 'false') + '" aria-label="' + it.name + '风物图签' + (used ? '，已点亮' : '') + '"><span class="sc-token-art">' + it.svg + '</span><span class="sc-token-name">' + it.name + '</span></button>';
+    }).join('');
+  }
+  function renderSavedBoards() {
+    var host = $('#scSaved'); if (!host) return;
+    var html = '';
+    state.scenery.saved.forEach(function (b) {
+      html += '<div class="saved-board"><button class="saved-open" type="button" data-apply-board="' + b.id + '" title="按这张背景板的搭配重新调整画面"><img src="' + b.img + '" alt="' + b.label + ' 背景板小样"><span>' + b.label + '</span></button><button class="saved-del" type="button" data-del-board="' + b.id + '" aria-label="删除背景板：' + b.label + '" title="删除这张背景板">×</button></div>';
+    });
+    for (var i = state.scenery.saved.length; i < 4; i++) html += '<div class="saved-empty" aria-hidden="true">空位 ' + (i + 1) + '</div>';
+    host.innerHTML = html;
+  }
+  function updateSceneryControls() {
+    $$('.ctrl-btn').forEach(function (b) {
+      var on = state.scenery[b.dataset.env] === b.dataset.val; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var panel = $('#sceneryPanel'); if (panel) { panel.dataset.season = state.scenery.season; panel.dataset.time = state.scenery.time; panel.dataset.weather = state.scenery.weather; }
+    var ro = $('#scReadout'); if (ro) ro.textContent = sceneryLabel(state.scenery);
+    var n = Object.keys(state.scenery.placed).length, c = $('#scCount'); if (c) c.textContent = n;
+    var dots = $('#scDots'); if (dots) dots.innerHTML = F.SCENERY.map(function (it) { return '<span class="chip-dot' + (state.scenery.placed[it.id] ? ' is-on' : '') + '"></span>'; }).join('');
+    var sc = $('#scSaveCount'); if (sc) sc.textContent = '已存 ' + state.scenery.saved.length + ' / 4';
+    var btn = $('#scSaveBtn'); if (btn && !btn.dataset.busy) btn.disabled = n !== F.SCENERY.length;
+  }
+  function renderScenery() {
+    updateSceneryControls(); renderSceneryBackdrop(); renderScenerySlots(); renderSceneryTray(); renderSavedBoards();
+    var n = Object.keys(state.scenery.placed).length;
+    if (!state.scenery.info) {
+      state.scenery.info = n === F.SCENERY.length ? '六处城院风景都被点亮了！按住任意风物可自由拖动，白色手柄缩放、顶部圆柄旋转；再调四季、天气，把背景板收进背包。' : '点选下方风物图签，再点或按住拖动对应剪影来点亮。点亮后可像拼贴明信片一样自由拖动、缩放和旋转它们。';
+    }
+    var info = $('#scInfo'); if (info) info.textContent = state.scenery.info;
+    updateChrome();
+  }
+  function selectScToken(id) {
+    if (state.scenery.placed[id]) {
+      if (state.scenery.selected === id) { state.scenery.selected = null; state.scenery.info = '已取消选中「' + CULTURELESS_NAME(id) + '」。'; renderScenery(); toast('已取消选中'); }
+      else { sound('tick'); state.scenery.selected = id; state.scenery.info = '已选中「' + CULTURELESS_NAME(id) + '」：可按住它在画面中自由拖动，拖白色手柄缩放、圆柄旋转。'; renderScenery(); toast('已选中「' + CULTURELESS_NAME(id) + '」 · 自由拖动 / 缩放 / 旋转'); }
+      return;
+    }
+    var it = F.SCENERY.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    if (state.scenery.selected === id) { placeScenery(id); return; }
+    state.scenery.selected = id; state.scenery.info = '已选中「' + it.name + '」风物图签：点/拖动同一枚呼吸的剪影即可点亮；点亮后可自由拖动或用白色手柄缩放、圆柄旋转。' + it.desc;
+    renderScenery(); var info = $('#scInfo'); if (info) info.textContent = state.scenery.info;
+  }
+  function CULTURELESS_NAME(id) { var it = F.SCENERY.filter(function (x) { return x.id === id; })[0]; return it ? it.name : '风景'; }
+  function placeScenery(id, keepSelected) {
+    var it = F.SCENERY.filter(function (x) { return x.id === id; })[0]; if (!it || state.scenery.placed[id]) return;
+    state.scenery.placed[id] = true; state.scenery.selected = keepSelected ? id : null; state.scenery.info = '点亮了「' + it.name + '」 · 可按住拖动位置，白色手柄缩放、圆柄旋转。' + it.desc;
+    renderScenery();
+    var slot = $('.sc-slot[data-sc-slot="' + id + '"]'); if (slot) popBurst(slot);
+    var sceneSlot = $('#sceneryScene [data-building="' + id + '"]:not(.is-reflection)'); if (sceneSlot) sceneSlot.classList.add('is-just-lit');
+    var n = Object.keys(state.scenery.placed).length;
+    sound(n === F.SCENERY.length ? 'complete' : 'light');
+    if (n === F.SCENERY.length) toast('六处城院风景全部点亮！调好四季、时分、天气后，点击「保存」收下背景板');
+    else toast('点亮了「' + it.name + '」 · 风景拼贴 ' + n + ' / ' + F.SCENERY.length);
+  }
+  function setSceneryEnv(kind, val) {
+    if (!(kind in state.scenery)) return;
+    if (!ENV_OPTIONS[kind].some(function (o) { return o[0] === val; })) return;
+    state.scenery[kind] = val; state.scenery.info = '已切换为「' + sceneryLabel(state.scenery) + '」：天色、树色与窗灯都跟着变了。' + (Object.keys(state.scenery.placed).length === F.SCENERY.length ? '搭配满意的话，就把它存成一张背景板吧。' : '继续点亮其余剪影，看看它们在不同环境下会变成什么样。');
+    sound('env'); renderScenery(); toast('环境切换 · ' + sceneryLabel(state.scenery));
+  }
+  var scDrag = null;
+  function initSceneryFreeDrag() {
+    var host = $('#sceneryScene'); if (!host) return;
+    host.addEventListener('pointerdown', function (e) {
+      if (e.button && e.button !== 0) return;
+      var p = scPoint(e.clientX, e.clientY);
+      var handle = e.target.closest ? e.target.closest('[data-sc-handle]') : null;
+      if (handle && state.scenery.selected) {
+        var hid = state.scenery.selected, hl = scEnsureLayout(hid);
+        if (handle.dataset.scHandle === 'rotate') scDrag = { mode: 'rotate', id: hid, pid: e.pointerId, startAngle: Math.atan2(p.y - hl.y, p.x - hl.x) * 180 / Math.PI, startRot: hl.rot, moved: false };
+        else scDrag = { mode: 'resize', id: hid, pid: e.pointerId, startDist: Math.max(12, Math.hypot(p.x - hl.x, p.y - hl.y)), startScale: hl.scale, moved: false };
+        sound(handle.dataset.scHandle === 'rotate' ? 'rotate' : 'resize');
+        e.preventDefault(); try { host.setPointerCapture(e.pointerId); } catch (err) {}
+        return;
+      }
+      var raw = e.target.closest ? e.target.closest('[data-building]') : null;
+      if (raw && raw.classList.contains('is-reflection')) raw = null;
+      var bid = raw ? raw.dataset.building : scHitTest(p);
+      if (!bid) {
+        if (state.scenery.selected) { state.scenery.selected = null; state.scenery.info = '已取消选中，按住任意风物可再次自由拖动。'; renderScenery(); }
+        return;
+      }
+      e.preventDefault();
+      sound('pick');
+      var it = F.SCENERY.filter(function (x) { return x.id === bid; })[0]; if (!it) return;
+      var wasSelected = state.scenery.selected === bid;
+      if (!state.scenery.placed[bid] && wasSelected) placeScenery(bid, true);
+      else if (!wasSelected) {
+        state.scenery.selected = bid;
+        state.scenery.info = '已选中「' + it.name + '」：按住拖动换位置，拖白色手柄缩放、圆柄旋转。' + it.desc;
+        renderScenery();
+      } else {
+        state.scenery.info = state.scenery.placed[bid] ? '正在调整「' + it.name + '」：拖动换位置，拖白色手柄缩放、圆柄旋转。' : '已选中「' + it.name + '」剪影：按住拖动可以自由移动它。';
+        var inf = $('#scInfo'); if (inf) inf.textContent = state.scenery.info;
+      }
+      var l = scEnsureLayout(bid), p2 = scPoint(e.clientX, e.clientY);
+      scDrag = { mode: 'move', id: bid, pid: e.pointerId, dx: p2.x - l.x, dy: p2.y - l.y, moved: false };
+      try { host.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    host.addEventListener('pointermove', function (e) {
+      if (!scDrag || e.pointerId !== scDrag.pid) return;
+      var l = scEnsureLayout(scDrag.id), p = scPoint(e.clientX, e.clientY);
+      if (scDrag.mode === 'move') {
+        var nx = p.x - scDrag.dx, ny = p.y - scDrag.dy;
+        if (Math.abs(nx - l.x) > .01 || Math.abs(ny - l.y) > .01) scDrag.moved = true;
+        l.x = Math.round(clamp(nx, 20, 920) * 10) / 10; l.y = Math.round(clamp(ny, 20, 560) * 10) / 10;
+        scApplyDom(scDrag.id);
+      } else if (scDrag.mode === 'rotate') {
+        var ang = Math.atan2(p.y - l.y, p.x - l.x) * 180 / Math.PI, da = ang - scDrag.startAngle;
+        while (da > 180) da -= 360; while (da < -180) da += 360;
+        if (Math.abs(da) > .05) scDrag.moved = true;
+        l.rot = Math.round((scDrag.startRot + da) * 10) / 10; scApplyDom(scDrag.id);
+      } else if (scDrag.mode === 'resize') {
+        var factor = clamp(Math.max(4, Math.hypot(p.x - l.x, p.y - l.y)) / scDrag.startDist, .28, 3.8);
+        if (Math.abs(factor - 1) > .003) scDrag.moved = true;
+        l.scale = Math.round(clamp(scDrag.startScale * factor, .45, 1.9) * 1000) / 1000;
+        renderSceneryBackdrop(); scApplyDom(scDrag.id);
+      }
+    });
+    function scEndDrag(e) {
+      if (!scDrag || e.pointerId !== scDrag.pid) return;
+      var d = scDrag; scDrag = null; try { host.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (d.moved) {
+        var it = F.SCENERY.filter(function (x) { return x.id === d.id; })[0];
+        sound(d.mode === 'move' ? 'paper' : (d.mode === 'rotate' ? 'rotate' : 'resize'));
+        state.scenery.info = '已自由调整「' + (it ? it.name : '校园风物') + '」：' + (d.mode === 'move' ? '位置已移动' : d.mode === 'rotate' ? '角度已旋转' : '大小已缩放') + '；背景板会按现在的位置保存。';
+        renderScenery();
+      }
+    }
+    host.addEventListener('pointerup', scEndDrag); host.addEventListener('pointercancel', scEndDrag);
+  }
+  async function saveSceneryBoard() {
+    var btn = $('#scSaveBtn');
+    if (Object.keys(state.scenery.placed).length !== F.SCENERY.length) { toast('先把六幅风景都拼好，再来保存这张背景板吧'); return; }
+    if (state.scenery.saved.length >= 4) { toast('背景板最多保存 4 张，先点一张右上角的 × 删除，再存新的搭配吧'); wiggle($('#scSaved')); return; }
+    var cfg = { season: state.scenery.season, time: state.scenery.time, weather: state.scenery.weather };
+    if (state.scenery.saved.some(function (b) { return boardConfigKey(b) === boardConfigKey(cfg); })) { toast('这套「' + sceneryLabel(cfg) + '」已经收进背景板啦，换一换季节、时分或天气再试试'); return; }
+    btn.disabled = true; btn.dataset.busy = '1'; btn.textContent = '正在装订背景板…';
+    sound('camera');
+    try {
+      var img = await snapshotBoard(cfg);
+      var item = { id: 'board-' + (++state.scenery.boardSeq), season: cfg.season, time: cfg.time, weather: cfg.weather, label: sceneryLabel(cfg), img: img };
+      state.scenery.saved.push(item); delete btn.dataset.busy; btn.textContent = '把这张搭配存为背景板 ＋';
+      state.scenery.info = '「' + item.label + '」已装订成背景板，收进背包的「背景板」标签，可以拿去第 04 页做明信片底图。';
+      renderSavedBoards(); updateSceneryControls(); updateChrome(); if (!bagLayer.hidden) renderBag();
+      popBurst($('#scSaved')); toast('获得收集物 · 背景板「' + item.label + '」');
+      showReward({ type: 'board', title: '背景板 · ' + item.label, kind: '01 / 校园风景 · 背景板', items: [item], note: '已收进背包的「背景板」标签。在最后一页打开背包，把它设为明信片的背景底图吧。', bagTab: 'boards' });
+    } catch (e) {
+      delete btn.dataset.busy; btn.textContent = '把这张搭配存为背景板 ＋'; updateSceneryControls(); toast('背景板生成失败，请稍后再试'); console.error(e);
+    }
+  }
+  function applySavedBoard(id) {
+    var b = state.scenery.saved.filter(function (x) { return x.id === id; })[0]; if (!b) return;
+    state.scenery.season = b.season; state.scenery.time = b.time; state.scenery.weather = b.weather;
+    state.scenery.info = '已按背景板「' + b.label + '」重新调好四季、时分与天气。'; renderScenery(); toast('已调回背景板的搭配 · ' + b.label);
+  }
+  function deleteSavedBoard(id) {
+    var idx = state.scenery.saved.findIndex(function (b) { return b.id === id; }); if (idx < 0) return;
+    var b = state.scenery.saved[idx]; state.scenery.saved.splice(idx, 1);
+    if (state.postcard.backgroundId === id) state.postcard.backgroundId = null;
+    state.scenery.info = '已删除背景板「' + b.label + '」，这个空位可以保存新的搭配了。';
+    sound('delete'); renderSavedBoards(); updateSceneryControls(); renderPostcard(); if (!bagLayer.hidden) renderBag(); updateChrome(); toast('已删除背景板 · ' + b.label);
+  }
+
+  // ---------- 02 四时窗景 ----------
+  var sealSvgCache = {}, sealDataCache = {};
+  function sealSvg(id) {
+    if (sealSvgCache[id]) return sealSvgCache[id];
+    var w = WINDOW_BY_ID[id], p = SEAL_PAL[id]; if (!w || !p) return '';
+    var pts = [];
+    for (var i = 0; i < 28; i++) { var a = i / 28 * Math.PI * 2, r = i % 2 === 0 ? 55 : 51.5; pts.push((60 + Math.cos(a) * r).toFixed(1) + ',' + (60 + Math.sin(a) * r).toFixed(1)); }
+    // v16：每一枚火漆印是四时窗景的圆形静态画——蜡封外圈 + 圆形裁切的窗景静帧
+    var sceneInner = w.scene.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+    var svg = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="wax-' + id + '" cx="35%" cy="30%" r="78%"><stop offset="0" stop-color="' + p[0] + '"/><stop offset=".58" stop-color="' + p[1] + '"/><stop offset="1" stop-color="' + p[3] + '"/></radialGradient><clipPath id="waxclip-' + id + '"><circle cx="60" cy="60" r="43.5"/></clipPath></defs>' +
+      '<polygon points="' + pts.join(' ') + '" fill="' + p[3] + '" opacity=".4" transform="translate(1.2 2)"/>' +
+      '<polygon points="' + pts.join(' ') + '" fill="url(#wax-' + id + ')" stroke="' + p[3] + '" stroke-width="1.5"/>' +
+      '<circle cx="60" cy="60" r="47.5" fill="' + p[2] + '" opacity=".9"/>' +
+      '<g clip-path="url(#waxclip-' + id + ')"><svg x="16.5" y="16.5" width="87" height="87" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice">' + sceneInner + '</svg></g>' +
+      '<circle cx="60" cy="60" r="43.8" fill="none" stroke="' + p[2] + '" stroke-width="2.2" opacity=".95"/>' +
+      '<circle cx="60" cy="60" r="47.2" fill="none" stroke="' + p[3] + '" stroke-width="1.2" opacity=".55"/>' +
+      '<path d="M27 48 A36 36 0 0 1 54 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".36"/>' +
+      '<circle cx="90" cy="92" r="10" fill="' + p[1] + '" stroke="' + p[2] + '" stroke-width="1.4"/><text x="92" y="96.5" text-anchor="middle" font-family="Noto Serif SC,Songti SC,serif" font-size="12" font-weight="700" fill="' + p[2] + '">' + w.season + '</text>' +
+      '</svg>';
+    sealSvgCache[id] = svg; return svg;
+  }
+  function sealData(id) { if (!sealDataCache[id]) sealDataCache[id] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sealSvg(id)); return sealDataCache[id]; }
+  function windowFx(id) {
+    var html = '', i, x, dur, delay, drift;
+    if (id === 'spring') { for (i = 0; i < 10; i++) { x = 8 + (i * 37 + 11) % 84; dur = 4.6 + (i % 4) * .8; delay = -(i * .73 + .2); drift = (i % 2 ? 1 : -1) * (18 + i * 2); html += '<span class="fx-petal" style="--x:' + x + '%;--dur:' + dur + 's;--delay:' + delay + 's;--drift:' + drift + 'px"></span>'; } }
+    else if (id === 'summer') { for (i = 0; i < 9; i++) { x = 12 + (i * 41 + 17) % 76; var y = 20 + (i * 29 + 9) % 64; dur = 2.6 + (i % 4) * .5; delay = -(i * .47 + .1); drift = (i % 2 ? 1 : -1) * (7 + i); html += '<span class="fx-glow" style="left:' + x + '%;top:' + y + '%;--x:' + x + '%;--y:' + y + '%;--dur:' + dur + 's;--delay:' + delay + 's;--drift:' + drift + 'px"></span>'; } }
+    else if (id === 'autumn') { for (i = 0; i < 9; i++) { x = 9 + (i * 43 + 12) % 82; dur = 5 + (i % 4) * .9; delay = -(i * .67 + .3); drift = (i % 2 ? 1 : -1) * (16 + i * 3); html += '<span class="fx-leaf" style="--x:' + x + '%;--dur:' + dur + 's;--delay:' + delay + 's;--drift:' + drift + 'px"></span>'; } }
+    else { for (i = 0; i < 15; i++) { x = 7 + (i * 37 + 9) % 86; dur = 4.8 + (i % 5) * .8; delay = -(i * .54 + .15); drift = (i % 2 ? 1 : -1) * (10 + i * 2); html += '<span class="fx-snow" style="--x:' + x + '%;--dur:' + dur + 's;--delay:' + delay + 's;--drift:' + drift + 'px;width:' + (4 + i % 3) + 'px;height:' + (4 + i % 3) + 'px"></span>'; } }
+    return '<div class="win-fx" aria-hidden="true">' + html + '</div>';
+  }
+  function winTab(w) {
+    var done = !!state.windows.done[w.id], active = state.windows.active === w.id;
+    return '<button class="win-tab' + (done ? ' is-done' : '') + (active ? ' is-active' : '') + '" type="button" data-win-tab="' + w.id + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+      '<span class="win-tab-art"><img src="' + sealData(w.id) + '" alt=""></span>' +
+      '<span class="win-tab-copy"><em>' + w.season + '</em><b>' + w.name + '</b><small>' + w.sub + '</small></span>' +
+      '<span class="win-tab-state">' + (done ? '已收印' : '待点亮') + '</span></button>';
+  }
+  function renderWindowsNav() {
+    var left = $('#winNavLeft'), right = $('#winNavRight'); if (!left || !right) return;
+    // v18：四季窗签全部放在左侧，自上而下排成一列；右侧只留圆形火漆印进度与说明
+    left.innerHTML = F.WINDOWS.map(winTab).join('');
+    right.innerHTML = '';
+  }
+  function renderWindows() {
+    var host = $('#winGallery'); if (!host) return;
+    if (!WINDOW_BY_ID[state.windows.active]) state.windows.active = 'spring';
+    renderWindowsNav();
+    var w = WINDOW_BY_ID[state.windows.active], done = !!state.windows.done[w.id], idx = F.WINDOWS.indexOf(w) + 1;
+    host.innerHTML = '<article class="win-focus-card' + (done ? ' is-done' : '') + '" data-win="' + w.id + '">' +
+      '<div class="win-focus-meta"><span>' + pad2(idx) + ' / 04</span><b>' + w.season + ' · 动态窗画</b><small>左侧窗签可切换</small></div>' +
+      '<div class="win-art win-art-big"><div class="win-scene">' + w.scene + '</div>' + windowFx(w.id) + '<span class="win-season">' + w.season + '</span></div>' +
+      '<div class="win-textcard"><div class="win-titleline"><h3>' + w.name + '</h3><span class="win-sub">' + w.sub + '</span></div><p class="win-desc">' + w.desc + '</p>' +
+      '<div class="win-tags">' + (w.tags || []).map(function (t) { return '<span>#' + t + '</span>'; }).join('') + '</div>' +
+      '<button class="win-action" type="button" data-win-action="' + w.id + '">' + (done ? '已收下火漆印 · 点我重温窗景' : '轻推窗景 · 收下火漆印') + '</button></div></article>';
+    renderWindowsProgress();
+  }
+  function renderWindowsProgress() {
+    var host = $('#winProgress'); if (!host) return;
+    host.innerHTML = F.WINDOWS.map(function (w) { var done = !!state.windows.done[w.id]; return '<div class="wp-seal' + (done ? ' is-on' : '') + '"><img src="' + sealData(w.id) + '" alt="' + (done ? '已获得' : '未获得') + ' · ' + w.season + ' ' + w.name + '圆形窗景火漆印"><span>' + w.season + ' · ' + w.name + '</span></div>'; }).join('');
+    renderWindowsNav();
+    var card = $('.win-focus-card'); if (card) { var d = !!state.windows.done[card.dataset.win]; card.classList.toggle('is-done', d); var b = card.querySelector('.win-action'); if (b) b.textContent = d ? '已收下火漆印 · 点我重温窗景' : '轻推窗景 · 收下火漆印'; }
+    updateChrome();
+  }
+  function selectWinTab(id) {
+    if (!WINDOW_BY_ID[id] || state.windows.active === id) return;
+    state.windows.active = id; renderWindows();
+  }
+  function activateWindow(id, btn) {
+    var w = WINDOW_BY_ID[id]; if (!w) return;
+    if (state.windows.active !== id) { state.windows.active = id; renderWindows(); }
+    var card = $('.win-focus-card[data-win="' + id + '"]'); if (!card) return;
+    card.classList.remove('is-opening'); void card.offsetWidth; card.classList.add('is-opening');
+    popBurst(card.querySelector('.win-art')); setTimeout(function () { card.classList.remove('is-opening'); }, 850);
+    if (state.windows.done[id]) { toast('窗景重温 · ' + w.season + ' · ' + w.name); return; }
+    state.windows.done[id] = true; renderWindowsProgress();
+    var got = ownedSealIds().length;
+    toast('点亮「' + w.season + ' · ' + w.name + '」 · 获得圆形窗景火漆印，已收 ' + got + ' / 4');
+    setTimeout(function () {
+      showReward({ type: 'seal', title: w.season + ' · ' + w.name + ' 火漆印', kind: '02 / 四时窗景 · 圆形窗景火漆印', items: [w], note: got === F.WINDOWS.length ? '春湖、夏园、秋山、冬城四枚圆形窗景火漆印已全部集齐！可以去背包的「火漆印」标签看看，再在最后一页换用右下角固定印位。' : '已收入背包的「火漆印」标签。继续点亮两侧的窗签，集齐四时。', bagTab: 'seals' });
+    }, reduceMotion ? 60 : 480);
+  }
+
+  // ---------- 03 文化建设 ----------
+  function renderCulture() {
+    var rowsHost = $('#cultureRows'), trayHost = $('#cultureTray'), motifHost = $('#motifList');
+    if (!rowsHost || !trayHost || !motifHost) return;
+    rowsHost.innerHTML = F.CULTURE.map(function (it) {
+      var done = !!state.culture.done[it.id], target = state.culture.selected === it.id;
+      var rewardIds = CULTURE_REWARDS[it.id] || [];
+      return '<div class="cul-row' + (done ? ' is-done' : '') + (target ? ' is-target' : '') + '" data-cul-row="' + it.id + '">' +
+        '<button class="cul-slot" type="button" data-culture-slot="' + it.id + '" aria-label="' + (done ? it.name + '，文化徽章已贴好' : '文化徽章位置：' + it.name) + '">' + (done ? it.svg : '＋') + '</button>' +
+        '<div class="cul-info"><h4>' + it.name + '</h4><p class="cul-short">' + it.short + '</p><p class="cul-desc">' + it.desc + '</p></div>' +
+        '<div class="cul-thumbs" aria-label="完成奖励贴纸">' + rewardIds.map(function (sid) { return '<span class="cul-thumb"><img src="' + STICKER_BY_ID[sid].img + '" alt="' + STICKER_BY_ID[sid].name + '"></span>'; }).join('') + '</div></div>';
+    }).join('');
+    trayHost.innerHTML = F.CULTURE.map(function (it) {
+      var done = !!state.culture.done[it.id], sel = state.culture.selected === it.id;
+      return '<button class="cul-token' + (done ? ' is-used' : '') + (sel ? ' is-selected' : '') + '" type="button" data-culture-token="' + it.id + '" aria-pressed="' + (sel ? 'true' : 'false') + '"><span class="cul-token-art">' + it.svg + '</span><span class="cul-token-name">' + it.name + '</span></button>';
+    }).join('');
+    motifHost.innerHTML = F.MOTIFS.map(function (m) {
+      var lit = F.CULTURE.some(function (c) { return c.motif === m.id && state.culture.done[c.id]; });
+      return '<div class="motif-chip' + (lit ? ' is-lit' : '') + '"><span class="mc-art">' + m.svg + '</span><span>' + m.name + '</span></div>';
+    }).join('');
+    var n = Object.keys(state.culture.done).length, all = n === F.CULTURE.length;
+    var c = $('#cultureCount'); if (c) c.textContent = n;
+    var bc = $('#boardCount'); if (bc) bc.textContent = n + ' / ' + F.CULTURE.length;
+    var dots = $('#cultureDots'); if (dots) dots.innerHTML = F.CULTURE.map(function (it) { return '<span class="chip-dot' + (state.culture.done[it.id] ? ' is-on' : '') + '"></span>'; }).join('');
+    var mp = $('#motifPanel'); if (mp) mp.classList.toggle('is-complete', all);
+    var hint = $('#culHint'); if (hint) hint.textContent = all ? '“双面绣”完成 · 五项校园文化互动全部完成，十枚文化贴纸已全部收入背包！' : '点选下方一枚文化徽章，再点它对应的虚线圆。完成五项，十枚文化贴纸全部集齐。';
+    updateChrome();
+  }
+  function selectCultureToken(id) {
+    var it = CULTURE_BY_ID[id]; if (!it) return;
+    if (state.culture.done[id]) { toast('「' + it.name + '」互动已完成，贴纸已收入背包'); return; }
+    if (state.culture.selected === id) { placeCulture(id); return; }
+    state.culture.selected = id; renderCulture(); toast('已选中文化徽章「' + it.name + '」，点它对应的虚线位置贴上');
+  }
+  function placeCulture(id) {
+    var it = CULTURE_BY_ID[id]; if (!it || state.culture.done[id]) return;
+    state.culture.done[id] = true; state.culture.selected = null; sound('pop'); renderCulture();
+    var row = $('.cul-row[data-cul-row="' + id + '"]'); var slot = row && row.querySelector('.cul-slot'); if (slot) popBurst(slot);
+    var items = (CULTURE_REWARDS[id] || []).map(function (sid) { return STICKER_BY_ID[sid]; });
+    var all = Object.keys(state.culture.done).length === F.CULTURE.length;
+    var title = items.length === 1 ? items[0].name : it.name + ' · ' + items.length + ' 枚贴纸';
+    var note = all ? '「双面绣」完成！十枚文化贴纸已全部集齐，去背包的「贴纸」标签看看，再到最后一页自由拼贴吧。' : '已收入背包的「贴纸」标签。继续完成其他文化互动，集齐十枚。';
+    toast('完成「' + it.name + '」互动 · 获得 ' + items.length + ' 枚文化贴纸');
+    setTimeout(function () { showReward({ type: 'stickers', title: title, kind: '03 / 文化建设 · 文化贴纸', items: items, note: note, bagTab: 'stickers' }); }, reduceMotion ? 60 : 300);
+  }
+
+  // ---------- 收集物奖励弹层 ----------
+  function rewardThumbHtml(type, item) {
+    if (type === 'board') return '<div class="reward-thumb is-board"><img src="' + item.img + '" alt="' + item.label + ' 背景板"></div>';
+    if (type === 'seal') return '<div class="reward-thumb is-seal"><img src="' + sealData(item.id) + '" alt="' + item.season + ' · ' + item.name + ' 火漆印"></div>';
+    return '<div class="reward-thumb is-sticker"><img src="' + item.img + '" alt="' + item.name + ' 贴纸"></div>';
+  }
+  function showReward(opts) {
+    currentReward = opts;
+    sound(opts.type === 'seal' ? 'stamp' : 'reward');
+    $('#rewardKind').textContent = opts.kind || '收集物';
+    $('#rewardTitle').textContent = opts.title || '新的收集物';
+    $('#rewardNote').textContent = opts.note || '';
+    $('#rewardItems').innerHTML = (opts.items || []).map(function (item) { return rewardThumbHtml(opts.type, item); }).join('');
+    rewardLayer.hidden = false;
+    var btn = $('#rewardClose'); if (btn) { try { btn.focus(); } catch (e) {} }
+  }
+  function closeReward() { rewardLayer.hidden = true; currentReward = null; }
+
+  // ---------- 背包 ----------
+  function openBag(tab) {
+    if (tab) state.bagTab = tab;
+    sound('bag'); renderBag(); bagLayer.hidden = false;
+    var c = $('#bagClose'); if (c) { try { c.focus(); } catch (e) {} }
+  }
+  function closeBag() { bagLayer.hidden = true; }
+  function renderBag() {
+    var host = $('#bagBody'); if (!host) return;
+    $$('.bag-tab').forEach(function (b) { var on = b.dataset.bagTab === state.bagTab; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    var html = '', foot = '';
+    if (state.bagTab === 'boards') {
+      foot = '完成第 01 章的六景拼贴并保存，即可获得背景板（最多 4 张，可删除）。在明信片页把它们设为底图。';
+      for (var i = 0; i < 4; i++) {
+        var b = state.scenery.saved[i];
+        if (b) {
+          var using = state.postcard.backgroundId === b.id;
+          html += '<article class="bag-card is-board is-owned is-usable"><div class="bag-art"><img src="' + b.img + '" alt="' + b.label + ' 背景板"></div><b class="bag-name">' + b.label + '</b><span class="bag-sub">校园风景背景板 · 由六景拼贴保存</span><div class="bag-actions"><button type="button" data-bag-board="' + b.id + '"' + (using ? ' disabled' : '') + '>' + (using ? '当前明信片背景' : '设为明信片背景') + '</button><button class="bag-act-del" type="button" data-delete-board="' + b.id + '">删除</button></div></article>';
+        } else {
+          html += '<article class="bag-card is-board is-locked"><div class="bag-art">＋</div><b class="bag-name">空背景板位 ' + (i + 1) + '</b><span class="bag-sub">到第 01 章完成风景拼贴并保存后获得</span></article>';
+        }
+      }
+      html = '<div class="bag-grid">' + html + '</div>';
+    } else if (state.bagTab === 'seals') {
+      foot = '四时窗景每点亮一扇，就会掉落一枚圆形窗景静帧火漆印。在明信片页它固定显示于右下角印位；这里可选用已收集的一枚。';
+      html = '<div class="bag-grid">' + F.WINDOWS.map(function (w) {
+        var got = !!state.windows.done[w.id];
+        return '<article class="bag-card is-seal' + (got ? ' is-owned is-usable' : ' is-locked') + '"><div class="bag-art"><img src="' + sealData(w.id) + '" alt="' + w.season + ' · ' + w.name + ' 圆形窗景火漆印"></div><b class="bag-name">' + w.season + ' · ' + w.name + '</b><span class="bag-sub">' + (got ? '圆形窗景火漆印 · 由该窗静帧制成' : '去第 02 章轻推「' + w.season + '」的窗景获得') + '</span>' + (got ? '<div class="bag-actions"><button type="button" data-bag-seal="' + w.id + '">设为固定火漆印</button></div>' : '') + '</article>';
+      }).join('') + '</div>';
+    } else {
+      foot = '文化建设的五项互动全部完成，就能集齐这十枚由你提供的贴纸表拆出的文化贴纸；可在明信片页重复取用、自由拼贴。';
+      var owned = ownedStickerIds();
+      html = '<div class="bag-grid is-stickers">' + STICKERS.map(function (s) {
+        var got = owned.indexOf(s.id) >= 0, group = '';
+        F.CULTURE.forEach(function (c) { if ((CULTURE_REWARDS[c.id] || []).indexOf(s.id) >= 0) group = c.name; });
+        return '<article class="bag-card is-sticker' + (got ? ' is-owned is-usable' : ' is-locked') + '"><div class="bag-art"><img src="' + s.img + '" alt="' + s.name + ' 贴纸"></div><b class="bag-name">' + (got ? s.name : '？？？') + '</b><span class="bag-sub">' + (got ? '文化贴纸 · ' + group + ' 互动获得' : '完成「' + group + '」互动后解锁') + '</span>' + (got ? '<div class="bag-actions"><button type="button" data-bag-sticker="' + s.id + '">贴到明信片</button></div>' : '') + '</article>';
+      }).join('') + '</div>';
+    }
+    host.innerHTML = html; $('#bagFoot').textContent = foot; updateChrome();
+  }
+
+  // ---------- 04 贴纸明信片 DIY ----------
+  var stickerDataCache = {}, stickerDataPromise = null;
+  // culture-assets.js 把十枚贴纸以内嵌 dataURL 方式同步暴露，双击 file:// 打开也能直接导出 PNG
+  if (window.CULTURE_ASSET_DATA) Object.keys(window.CULTURE_ASSET_DATA).forEach(function (id) { stickerDataCache[id] = window.CULTURE_ASSET_DATA[id]; });
+  function fileToDataURL(blob) { return new Promise(function (resolve) { var fr = new FileReader(); fr.onload = function () { resolve(fr.result); }; fr.readAsDataURL(blob); }); }
+  function preloadStickerAssets() {
+    if (stickerDataPromise) return stickerDataPromise;
+    stickerDataPromise = Promise.all(STICKERS.map(function (s) {
+      if (stickerDataCache[s.id]) return null;
+      return fetch(s.img).then(function (r) { if (!r.ok) throw new Error('fetch ' + s.id); return r.blob(); }).then(fileToDataURL).then(function (d) { stickerDataCache[s.id] = d; }).catch(function () { stickerDataCache[s.id] = s.img; });
+    })); return stickerDataPromise;
+  }
+  function stickerHref(id) { var s = STICKER_BY_ID[id]; return stickerDataCache[id] || (s ? s.img : ''); }
+  // v16：三种默认文本纸条。加入明信片后可拖动 / 自由缩放 / 旋转，并在文本编辑框实时修改。
+  var TEXT_PRESETS = [
+    { id: 'title', label: '主标题', text: '翠微有信', font: 'serif', fontSize: 54, weight: 700, color: '#102B36', letterSpacing: 4, fill: '#FFF8E6', stroke: '#102B36' },
+    { id: 'poem', label: '江南短句', text: '一湖春水，半部江南。', font: 'serif', fontSize: 27, weight: 700, color: '#8C2F28', letterSpacing: 1.2, fill: '#FFF0CE', stroke: '#A63C31' },
+    { id: 'sign', label: '学校落款', text: '苏州城市学院 · 2026', font: 'sans', fontSize: 16, weight: 700, color: '#102B36', letterSpacing: .8, fill: '#F5EFE0', stroke: '#102B36' }
+  ];
+  var TEXT_BY_ID = {};
+  TEXT_PRESETS.forEach(function (p) { TEXT_BY_ID[p.id] = p; });
+  var PC_FIXED_SEAL = { x: 710, y: 420, size: 90, rot: -5 };
+  function escXml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function pcOwnedSealId() {
+    if (state.postcard.sealId && state.windows.done[state.postcard.sealId]) return state.postcard.sealId;
+    var got = ownedSealIds(); return got.length ? got[0] : null;
+  }
+  function pcTextLayout(it) {
+    var fs = Number(it.fontSize) || 24, lines = String(it.text == null ? '' : it.text).split('\n');
+    var maxw = 0, spacing = Number(it.letterSpacing) || 0;
+    lines.forEach(function (line) { var w = 0; for (var i = 0; i < line.length; i++) { var code = line.charCodeAt(i); w += code > 255 ? fs : (line[i] === ' ' ? fs * .3 : fs * .56); if (i < line.length - 1) w += spacing; } maxw = Math.max(maxw, w); });
+    return { w: Math.max(116, Math.ceil(maxw + 54)), h: Math.max(46, Math.ceil(lines.length * fs * 1.24 + 28)), lines: lines, fs: fs };
+  }
+  function postcardBoard() { return state.scenery.saved.filter(function (b) { return b.id === state.postcard.backgroundId; })[0] || null; }
+  function findPcItem(uid) { return state.postcard.items.filter(function (i) { return i.uid === uid; })[0] || null; }
+  function pcName(item) {
+    if (!item) return '';
+    if (item.kind === 'text') { var t = String(item.text || '').replace(/\s+/g, ' ').trim(); return '文字纸条「' + (t.length > 12 ? t.slice(0, 12) + '…' : t) + '」'; }
+    if (item.kind === 'seal') { var w = WINDOW_BY_ID[item.assetId]; return w ? w.season + ' · ' + w.name + ' 火漆印' : '火漆印'; }
+    var s = STICKER_BY_ID[item.assetId]; return s ? s.name + ' 贴纸' : '贴纸';
+  }
+  function pcItemDimensions(it) {
+    if (it.kind === 'text') { var tl = pcTextLayout(it); return { w: tl.w, h: tl.h, lines: tl.lines, fs: tl.fs }; }
+    if (it.kind === 'seal') return { w: it.size, h: it.size };
+    var s = STICKER_BY_ID[it.assetId]; if (!s) return { w: it.size, h: it.size };
+    if (s.w >= s.h) return { w: it.size, h: it.size * s.h / s.w };
+    return { w: it.size * s.w / s.h, h: it.size };
+  }
+  function pcTextMarkup(it, d, selected) {
+    var fs = d.fs, lines = d.lines, lh = fs * 1.24, firstY = -(lines.length - 1) * lh / 2 + fs * .36;
+    var fam = it.font === 'sans' ? 'Noto Sans SC,PingFang SC,sans-serif' : 'Noto Serif SC,Songti SC,STSong,serif';
+    var h = '<g class="pc-item pc-text-item' + (selected ? ' is-selected' : '') + '" data-uid="' + it.uid + '" transform="translate(' + it.x.toFixed(1) + ' ' + it.y.toFixed(1) + ') rotate(' + it.rot + ')" aria-label="' + escXml(pcName(it)) + '">';
+    h += '<rect x="' + (-d.w / 2).toFixed(1) + '" y="' + (-d.h / 2).toFixed(1) + '" width="' + d.w + '" height="' + d.h + '" rx="14" fill="' + (it.fill || '#FFF8E6') + '" fill-opacity=".94" stroke="' + (it.stroke || '#102B36') + '" stroke-width="1.6"/>';
+    h += '<path d="M' + (-d.w / 2 + 22).toFixed(1) + ' ' + (d.h / 2 - 10).toFixed(1) + ' H' + (d.w / 2 - 22).toFixed(1) + '" stroke="' + (it.stroke || '#102B36') + '" stroke-opacity=".25" stroke-width="1.2" stroke-linecap="round"/>';
+    lines.forEach(function (line, i) {
+      h += '<text x="0" y="' + (firstY + i * lh).toFixed(1) + '" text-anchor="middle" font-family="' + fam + '" font-size="' + fs + '" font-weight="' + (it.weight || 700) + '" letter-spacing="' + (it.letterSpacing || 0) + '" fill="' + (it.color || '#102B36') + '">' + escXml(line === '' ? ' ' : line) + '</text>';
+    });
+    return h + '</g>';
+  }
+  function pcFrameMarkup(it) {
+    var d = pcItemDimensions(it), hw = d.w / 2, hh = d.h / 2, pad = 9;
+    var h = '<g class="pc-transform pc-selection-frame" data-transform-uid="' + it.uid + '" transform="translate(' + it.x.toFixed(1) + ' ' + it.y.toFixed(1) + ') rotate(' + it.rot + ')">';
+    h += '<rect class="pc-frame" x="' + (-hw - pad).toFixed(1) + '" y="' + (-hh - pad).toFixed(1) + '" width="' + (2 * hw + pad * 2).toFixed(1) + '" height="' + (2 * hh + pad * 2).toFixed(1) + '" rx="10" fill="none" stroke="#FFFDF6" stroke-width="2.4" stroke-dasharray="7 4"/>';
+    h += '<line class="pc-rotate-line" x1="0" y1="' + (-hh - pad).toFixed(1) + '" x2="0" y2="' + (-hh - pad - 31).toFixed(1) + '" stroke="#FFFDF6" stroke-width="2" stroke-dasharray="3 3"/>';
+    var handles = [['nw', -hw - pad, -hh - pad], ['n', 0, -hh - pad], ['ne', hw + pad, -hh - pad], ['e', hw + pad, 0], ['se', hw + pad, hh + pad], ['s', 0, hh + pad], ['sw', -hw - pad, hh + pad], ['w', -hw - pad, 0]];
+    handles.forEach(function (a) { h += '<g class="pc-handle pc-handle-' + a[0] + '" data-pc-handle="' + a[0] + '" transform="translate(' + a[1].toFixed(1) + ' ' + a[2].toFixed(1) + ')"><rect x="-7" y="-7" width="14" height="14" rx="3.5" fill="#FFFDF6" stroke="#102B36" stroke-width="2.3"/><path d="M-3.2 0 H3.2 M0 -3.2 V3.2" stroke="#102B36" stroke-width="1.5" stroke-linecap="round"/></g>'; });
+    h += '<g class="pc-handle pc-rotate-handle" data-pc-handle="rotate" transform="translate(0 ' + (-hh - pad - 32).toFixed(1) + ')"><circle r="15" fill="#F0B24A" stroke="#102B36" stroke-width="2.4"/><path d="M-5.4 1.4 A5.8 5.8 0 1 1 1.6 5.5" fill="none" stroke="#102B36" stroke-width="1.9" stroke-linecap="round"/><path d="M0.1 -2.8 L2.1 5.4 L-5.6 4.2 Z" fill="#102B36"/></g>';
+    return h + '</g>';
+  }
+  function buildPostcardMarkup() {
+    var W = PC_W, H = PC_H, board = postcardBoard(), html = '';
+    html += '<defs><pattern id="pcDots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#102B36" opacity=".11"/></pattern>' +
+      '<linearGradient id="pcShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B2433" stop-opacity="0"/><stop offset="1" stop-color="#0B2433" stop-opacity=".72"/></linearGradient>' +
+      '<linearGradient id="pcSky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#CDEBEA"/><stop offset="1" stop-color="#FFF1D2"/></linearGradient>' +
+      '<clipPath id="pcClip"><rect width="800" height="500" rx="16"/></clipPath></defs>';
+    html += '<g clip-path="url(#pcClip)">';
+    if (board) {
+      html += '<image href="' + board.img + '" x="0" y="0" width="800" height="500" preserveAspectRatio="xMidYMid slice"/>';
+      html += '<rect x="15" y="15" width="770" height="470" rx="13" fill="none" stroke="#FFFDF6" stroke-width="2.4" opacity=".78"/>';
+      html += '<rect x="0" y="0" width="800" height="56" fill="#0B2433" opacity=".35"/>';
+      html += '<text x="32" y="36" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="11" font-weight="700" letter-spacing="2.2" fill="#FFFDF6">CUIHUI YOUXIN · LETTERS FROM CUIHUI LAKE</text>';
+      html += '<text x="768" y="36" text-anchor="end" font-family="Noto Serif SC,Songti SC,serif" font-size="14" font-weight="700" fill="#FFFDF6">2026</text>';
+      html += '<rect x="0" y="420" width="800" height="80" fill="url(#pcShade)"/>';
+      html += '<text x="34" y="457" font-family="Noto Serif SC,Songti SC,serif" font-size="25" font-weight="700" letter-spacing="3" fill="#FFFDF6">翠微有信 · 把校园寄给未来</text>';
+      html += '<text x="34" y="479" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.6" fill="#FFFDF6" opacity=".86">苏州城市学院 · 我的 DIY 贴纸明信片 · FROM ' + board.label + '</text>';
+    } else {
+      html += '<rect width="800" height="500" fill="#FFFBF1"/><rect width="800" height="500" fill="url(#pcDots)"/>';
+      html += '<circle cx="725" cy="90" r="115" fill="#CDEBEA" opacity=".62"/><circle cx="725" cy="90" r="76" fill="#F4D99C" opacity=".68"/>';
+      html += '<path d="M0 412 Q150 360 300 416 Q460 382 610 430 Q710 400 800 422 L800 500 L0 500Z" fill="#D8ECCB" opacity=".72"/>';
+      html += '<rect x="12" y="12" width="776" height="476" rx="12" fill="none" stroke="#102B36" stroke-width="2" stroke-dasharray="5 5" opacity=".42"/>';
+      html += '<text x="34" y="43" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="10.5" font-weight="700" letter-spacing="2.1" fill="#7C6B55">CUIHUI YOUXIN · LETTERS FROM CUIHUI LAKE</text>';
+      html += '<text x="766" y="43" text-anchor="end" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="10.5" font-weight="700" fill="#7C6B55">2026</text>';
+      html += '<text x="32" y="132" font-family="Noto Serif SC,Songti SC,STSong,serif" font-size="68" font-weight="700" letter-spacing="4" fill="#102B36">翠微有信</text>';
+      html += '<text x="35" y="178" font-family="Noto Serif SC,Songti SC,STSong,serif" font-size="20" font-weight="600" fill="#3E5159">把校园的风景与文脉，</text><text x="35" y="207" font-family="Noto Serif SC,Songti SC,STSong,serif" font-size="20" font-weight="600" fill="#3E5159">贴成一封可以寄走的信。</text>';
+      html += '<g transform="translate(684 118) rotate(-10)" opacity=".74"><circle r="58" fill="none" stroke="#102B36" stroke-width="2.2" stroke-dasharray="4 4"/><circle r="47" fill="none" stroke="#102B36" stroke-width="1.2" stroke-dasharray="3 4"/><text text-anchor="middle" y="-15" font-family="Noto Serif SC,Songti SC,serif" font-size="11" font-weight="700" fill="#102B36">城院来信</text><text text-anchor="middle" y="11" font-family="Noto Serif SC,Songti SC,serif" font-size="24" font-weight="700" fill="#102B36">2026</text><text text-anchor="middle" y="29" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="9" font-weight="600" fill="#102B36">苏州 · 吴中</text></g>';
+      html += '<line x1="34" y1="451" x2="636" y2="451" stroke="#102B36" stroke-opacity=".25" stroke-width="1.3"/><text x="34" y="473" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="11" font-weight="600" fill="#7C6B55">苏州城市学院 · 校园风景与文化建设</text><text x="636" y="473" text-anchor="end" font-family="Noto Serif SC,Songti SC,serif" font-size="12" font-weight="700" fill="#7C6B55">从这里，把翠微寄给你</text>';
+    }
+    state.postcard.items.forEach(function (it) {
+      var selected = state.postcard.selected === it.uid, d = pcItemDimensions(it);
+      if (it.kind === 'text') { html += pcTextMarkup(it, d, selected); return; }
+      var href = it.kind === 'seal' ? sealData(it.assetId) : stickerHref(it.assetId);
+      html += '<image class="pc-item' + (selected ? ' is-selected' : '') + '" data-uid="' + it.uid + '" href="' + href + '" x="' + (-d.w / 2).toFixed(1) + '" y="' + (-d.h / 2).toFixed(1) + '" width="' + d.w.toFixed(1) + '" height="' + d.h.toFixed(1) + '" transform="translate(' + it.x.toFixed(1) + ' ' + it.y.toFixed(1) + ') rotate(' + it.rot + ')" preserveAspectRatio="xMidYMid meet"/>';
+    });
+    // v16：火漆印不再自由拖动，固定显示于右下角专用印位；可从左侧背包换已收集的一枚。
+    var fixedSeal = pcOwnedSealId();
+    if (fixedSeal) {
+      var fw = WINDOW_BY_ID[fixedSeal];
+      html += '<g class="pc-fixed-slot is-filled" data-fixed-seal="' + fixedSeal + '" transform="translate(' + PC_FIXED_SEAL.x + ' ' + PC_FIXED_SEAL.y + ') rotate(' + PC_FIXED_SEAL.rot + ')" aria-label="右下角固定火漆印：' + (fw ? fw.season + ' · ' + fw.name : '') + '">' +
+        '<circle r="52" cx="2" cy="3" fill="#0B2433" opacity=".24"/><circle r="50" fill="#FFF9EC" opacity=".95" stroke="#E8B65A" stroke-width="2"/><circle r="45.8" fill="none" stroke="#102B36" stroke-opacity=".3" stroke-width="1.2" stroke-dasharray="3 4"/>' +
+        '<image href="' + sealData(fixedSeal) + '" x="-44" y="-44" width="88" height="88" preserveAspectRatio="xMidYMid meet"/></g>';
+    } else {
+      html += '<g class="pc-fixed-slot pc-seal-slot-empty" transform="translate(' + PC_FIXED_SEAL.x + ' ' + PC_FIXED_SEAL.y + ') rotate(' + PC_FIXED_SEAL.rot + ')"><circle r="50" fill="#FFF9EC" fill-opacity=".32" stroke="#102B36" stroke-width="1.5" stroke-dasharray="4 4"/><text y="4" text-anchor="middle" font-family="Noto Serif SC,Songti SC,serif" font-size="12" font-weight="700" fill="#102B36" opacity=".62">固定火漆印位</text></g>';
+    }
+    var selNow = state.postcard.selected ? findPcItem(state.postcard.selected) : null;
+    if (selNow) html += pcFrameMarkup(selNow);
+    html += '</g>';
+    return html;
+  }
+  function renderDiySidebar() {
+    var owned = ownedStickerIds();
+    var cs = $('#diyCountStickers'), cb = $('#diyCountBoards'), ce = $('#diyCountSeals');
+    if (cs) cs.textContent = owned.length + ' / 10'; if (cb) cb.textContent = state.scenery.saved.length + ' / 4'; if (ce) ce.textContent = ownedSealIds().length + ' / 4';
+    $$('.diy-tab').forEach(function (b) { var on = b.dataset.diyTab === state.postcard.bagTab; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    var bag = $('#diyBagBody'), html = '';
+    if (state.postcard.bagTab === 'stickers') {
+      html = owned.length ? '<div class="diy-mini-grid">' + STICKERS.filter(function (s) { return owned.indexOf(s.id) >= 0; }).map(function (s) { return '<button class="diy-mini is-sticker" type="button" data-pc-drag="sticker" data-asset="' + s.id + '" title="拖到明信片，或点一下添加"><img src="' + s.img + '" alt="' + s.name + '" draggable="false"><span>' + s.name + '</span></button>'; }).join('') + '</div>' : '<div class="diy-empty"><b>贴纸还未收集</b><span>去第 03 章完成文化建设互动，贴纸会装进这里。</span></div>';
+      var hint = $('#diyBagHint'); if (hint) hint.textContent = '已收集 ' + owned.length + ' / 10 枚贴纸，可拖到明信片，也可点右侧物品栏。';
+    } else if (state.postcard.bagTab === 'boards') {
+      if (state.scenery.saved.length) html = '<div class="diy-board-list">' + state.scenery.saved.map(function (b) { var on = state.postcard.backgroundId === b.id; return '<button class="diy-board-pick' + (on ? ' is-active' : '') + '" type="button" data-diy-board="' + b.id + '"><img src="' + b.img + '" alt="' + b.label + ' 背景板小样"><span><b>' + b.label + '</b><em>' + (on ? '当前明信片底图' : '点一下设为底图') + '</em></span></button>'; }).join('') + '</div>'; else html = '<div class="diy-empty"><b>还没有背景板</b><span>去第 01 章点亮六处城院风物并保存，就能得到背景板。</span></div>';
+      var hint2 = $('#diyBagHint'); if (hint2) hint2.textContent = '已保存 ' + state.scenery.saved.length + ' / 4 张背景板，点选即可换底图（可随时换回素纸）。';
+    } else {
+      var got = ownedSealIds(), fixed = pcOwnedSealId();
+      html = got.length ? '<div class="diy-seal-list">' + F.WINDOWS.filter(function (w) { return got.indexOf(w.id) >= 0; }).map(function (w) { var on = fixed === w.id; return '<button class="diy-seal-pick' + (on ? ' is-active' : '') + '" type="button" data-diy-seal="' + w.id + '" aria-pressed="' + (on ? 'true' : 'false') + '"><img src="' + sealData(w.id) + '" alt="' + w.season + ' ' + w.name + ' 圆形窗景火漆印"><span><b>' + w.season + ' · ' + w.name + '</b><em>' + (on ? '右下固定位 · 使用中' : '点此固定到右下角') + '</em></span></button>'; }).join('') + '</div>' : '<div class="diy-empty"><b>还没有圆形窗景火漆印</b><span>去第 02 章点亮左右窗签，收下四时窗景的圆形静帧。</span></div>';
+      var hint3 = $('#diyBagHint'); if (hint3) hint3.textContent = '火漆印固定显示在明信片右下角；这里只更换使用哪一枚已收集的印。';
+    }
+    if (bag) bag.innerHTML = html;
+    var shelf = $('#pcItemShelf'); if (!shelf) return;
+    var sh = '<div class="shelf-label"><b>文化贴纸</b><span>' + owned.length + ' / 10 可拖拽</span></div>';
+    if (owned.length) {
+      sh += '<div class="pc-shelf-grid">' + STICKERS.filter(function (s) { return owned.indexOf(s.id) >= 0; }).map(function (s) { return '<button class="pc-shelf-tile" type="button" data-pc-drag="sticker" data-asset="' + s.id + '" title="按住拖到明信片 · ' + s.name + '"><img src="' + s.img + '" alt="' + s.name + '" draggable="false"><span>' + s.name + '</span></button>'; }).join('') + '</div>';
+    } else sh += '<div class="shelf-empty">完成 03 文化建设互动，收集到的文化贴纸会出现在这里。</div>';
+    sh += '<div class="shelf-label"><b>默认文字纸条</b><span>3 种 · 可拖 · 可编辑</span></div><div class="pc-text-presets">' + TEXT_PRESETS.map(function (p) { return '<button class="pc-text-preset" type="button" data-pc-drag="text" data-asset="' + p.id + '" title="按住拖到明信片 · ' + p.label + '"><i>' + p.label + '</i><span>' + p.text + '</span><em>＋</em></button>'; }).join('') + '</div>';
+    shelf.innerHTML = sh;
+  }
+  function pcEditingText() { var sel = state.postcard.selected ? findPcItem(state.postcard.selected) : null; return sel && sel.kind === 'text' ? sel : null; }
+  function syncPcTextEditor() {
+    var input = $('#pcTextInput'); if (!input) return;
+    var it = pcEditingText();
+    if (it) { input.disabled = false; if (document.activeElement !== input) input.value = it.text; }
+    else { input.disabled = true; input.value = ''; }
+  }
+  function renderPostcard() {
+    if (!pcSvg) return;
+    pcSvg.innerHTML = buildPostcardMarkup();
+    var b = postcardBoard(), bgName = b ? b.label : '素纸信笺';
+    var bn = $('#pcBgName'); if (bn) bn.textContent = bgName;
+    var ic = $('#pcItemCount'); if (ic) ic.textContent = (state.postcard.items.length + (pcOwnedSealId() ? 1 : 0)) + ' 件';
+    var clr = $('#pcBgClear'); if (clr) clr.disabled = !b;
+    renderDiySidebar(); syncPcTextEditor(); updatePostcardControls();
+    updateChrome();
+  }
+  function updatePostcardControls() {
+    var sel = state.postcard.selected ? findPcItem(state.postcard.selected) : null, no = !sel;
+    var nameEl = $('#pcSelName'); if (nameEl) nameEl.textContent = sel ? '已选：' + pcName(sel) + (sel.kind === 'text' ? '（拖动文字纸条 · 角柄缩放 · 圆柄旋转）' : '（拖动换位置 · 角柄缩放 · 圆柄旋转）') : '点选画面里的贴纸或文字纸条，拖动白色手柄缩放，拖动顶部圆柄旋转';
+    ['pcSmaller', 'pcLarger', 'pcRotL', 'pcRotR', 'pcFront', 'pcDelete'].forEach(function (id) { var b = document.getElementById(id); if (b) b.disabled = no; });
+    syncPcTextEditor();
+  }
+  function addPostcardItem(kind, assetId, dropX, dropY) {
+    var n = state.postcard.items.length;
+    if (kind === 'text') return addPcTextItem(assetId, dropX, dropY);
+    var size = assetId === 'melody' || assetId === 'stage' ? 180 : 178;
+    var uid = 'pc-' + (++state.postcard.seq);
+    var x = typeof dropX === 'number' ? clamp(dropX, 45, PC_W - 45) : 400 + ((n * 53) % 150) - 75;
+    var y = typeof dropY === 'number' ? clamp(dropY, 45, PC_H - 45) : 250 + ((n * 37) % 110) - 55;
+    var it = { uid: uid, kind: 'sticker', assetId: assetId, x: x, y: y, size: size, rot: [-6, 5, -3, 8, -8, 4, -2, 7][n % 8] };
+    state.postcard.items.push(it); state.postcard.selected = uid;
+    return it;
+  }
+  function addPcTextItem(presetId, dropX, dropY) {
+    var p = TEXT_BY_ID[presetId]; if (!p) return null;
+    var n = state.postcard.items.length, uid = 'pc-' + (++state.postcard.seq);
+    var x = typeof dropX === 'number' ? clamp(dropX, 80, PC_W - 80) : 400 + ((n * 47) % 120) - 60;
+    var y = typeof dropY === 'number' ? clamp(dropY, 45, PC_H - 45) : 215 + ((n * 37) % 100) - 50;
+    var it = { uid: uid, kind: 'text', presetId: p.id, text: p.text, font: p.font, fontSize: p.fontSize, weight: p.weight, color: p.color, letterSpacing: p.letterSpacing, fill: p.fill, stroke: p.stroke, x: x, y: y, rot: p.id === 'title' ? -3 : (p.id === 'poem' ? 2 : -2) };
+    state.postcard.items.push(it); state.postcard.selected = uid;
+    return it;
+  }
+  function useBagBoard(id) {
+    var b = state.scenery.saved.filter(function (x) { return x.id === id; })[0]; if (!b) return;
+    state.postcard.backgroundId = id; closeBag(); renderPostcard();
+    if (state.page !== 'postcard') goPage('postcard');
+    toast('已把「' + b.label + '」设为明信片背景，再挑些火漆印或贴纸吧');
+  }
+  function useBagCollectible(kind, assetId) {
+    var allowed = kind === 'seal' ? !!state.windows.done[assetId] : ownedStickerIds().indexOf(assetId) >= 0;
+    if (!allowed) return;
+    if (kind === 'seal') {
+      // v16：火漆印不再自由拖动，而是换用右下角固定印位里的圆形窗景印
+      state.postcard.sealId = assetId; closeBag();
+      if (state.page !== 'postcard') goPage('postcard'); else renderPostcard();
+      toast('已把「' + WINDOW_BY_ID[assetId].season + ' · ' + WINDOW_BY_ID[assetId].name + '」设为右下角固定火漆印');
+      return;
+    }
+    var it = addPostcardItem(kind, assetId);
+    closeBag(); renderPostcard();
+    if (state.page !== 'postcard') goPage('postcard');
+    toast('已把「' + pcName(it) + '」放进明信片，拖一拖、用白手柄缩放或圆柄旋转它吧');
+  }
+  function pcPoint(clientX, clientY) {
+    var r = pcSvg.getBoundingClientRect();
+    return { x: (clientX - r.left) * PC_W / r.width, y: (clientY - r.top) * PC_H / r.height };
+  }
+  var pcDrag = null;
+  function pcSetTransforms(it) {
+    var tr = 'translate(' + it.x.toFixed(1) + ' ' + it.y.toFixed(1) + ') rotate(' + it.rot + ')';
+    var el = pcSvg.querySelector('.pc-item[data-uid="' + it.uid + '"]'); if (el) el.setAttribute('transform', tr);
+    var fr = pcSvg.querySelector('.pc-transform[data-transform-uid="' + it.uid + '"]'); if (fr) fr.setAttribute('transform', tr);
+  }
+  function pcScaleSelected(it, factor) {
+    if (it.kind === 'text') it.fontSize = Math.round(clamp(it.fontSize * factor, 12, 96) * 10) / 10;
+    else it.size = clamp(it.size * factor, 54, 360);
+  }
+  function initPostcard() {
+    pcSvg.addEventListener('pointerdown', function (e) {
+      var handle = e.target.closest ? e.target.closest('[data-pc-handle]') : null;
+      if (handle && state.postcard.selected) {
+        var hi = findPcItem(state.postcard.selected); if (!hi) return;
+        e.preventDefault(); var hp = pcPoint(e.clientX, e.clientY), hmode = handle.dataset.pcHandle;
+        sound(hmode === 'rotate' ? 'rotate' : 'resize');
+        if (hmode === 'rotate') pcDrag = { mode: 'rotate', uid: hi.uid, pid: e.pointerId, startAngle: Math.atan2(hp.y - hi.y, hp.x - hi.x) * 180 / Math.PI, startRot: hi.rot };
+        else pcDrag = { mode: 'resize', uid: hi.uid, pid: e.pointerId, startDist: Math.max(12, Math.hypot(hp.x - hi.x, hp.y - hi.y)), startSize: hi.kind === 'text' ? hi.fontSize : hi.size };
+        try { pcSvg.setPointerCapture(e.pointerId); } catch (err) {}
+        return;
+      }
+      var el = e.target.closest ? e.target.closest('.pc-item') : null;
+      if (!el) { if (state.postcard.selected) { state.postcard.selected = null; pcSvg.innerHTML = buildPostcardMarkup(); updatePostcardControls(); } return; }
+      e.preventDefault();
+      sound('pick');
+      var uid = el.dataset.uid, it = findPcItem(uid); if (!it) return;
+      state.postcard.selected = uid; pcSvg.innerHTML = buildPostcardMarkup();
+      var p = pcPoint(e.clientX, e.clientY); pcDrag = { mode: 'move', uid: uid, pid: e.pointerId, dx: p.x - it.x, dy: p.y - it.y };
+      try { pcSvg.setPointerCapture(e.pointerId); } catch (err) {}
+      updatePostcardControls();
+    });
+    pcSvg.addEventListener('pointermove', function (e) {
+      if (!pcDrag || e.pointerId !== pcDrag.pid) return;
+      var it = findPcItem(pcDrag.uid); if (!it) return;
+      var p = pcPoint(e.clientX, e.clientY);
+      if (pcDrag.mode === 'move') { it.x = Math.round(clamp(p.x - pcDrag.dx, 20, PC_W - 20)); it.y = Math.round(clamp(p.y - pcDrag.dy, 20, PC_H - 20)); pcSetTransforms(it); }
+      else if (pcDrag.mode === 'rotate') {
+        var ang = Math.atan2(p.y - it.y, p.x - it.x) * 180 / Math.PI, da = ang - pcDrag.startAngle;
+        while (da > 180) da -= 360; while (da < -180) da += 360;
+        it.rot = Math.round(pcDrag.startRot + da); pcSetTransforms(it);
+      } else if (pcDrag.mode === 'resize') {
+        var factor = clamp(Math.max(4, Math.hypot(p.x - it.x, p.y - it.y)) / pcDrag.startDist, .25, 3.8);
+        if (it.kind === 'text') it.fontSize = Math.round(clamp(pcDrag.startSize * factor, 12, 96) * 10) / 10;
+        else it.size = clamp(pcDrag.startSize * factor, 54, 360);
+        pcSvg.innerHTML = buildPostcardMarkup(); updatePostcardControls();
+      }
+    });
+    function endDrag(e) {
+      if (!pcDrag || e.pointerId !== pcDrag.pid) return;
+      var uid = pcDrag.uid, pmode = pcDrag.mode; pcDrag = null;
+      sound(pmode === 'move' ? 'paper' : (pmode === 'rotate' ? 'rotate' : 'resize'));
+      // 拖完仍保持选中，方便紧接着用编辑条或手柄缩放 / 旋转 / 置顶 / 删除
+      if (findPcItem(uid)) { state.postcard.selected = uid; pcSvg.innerHTML = buildPostcardMarkup(); }
+      try { pcSvg.releasePointerCapture(e.pointerId); } catch (err) {}
+      updatePostcardControls();
+    }
+    pcSvg.addEventListener('pointerup', endDrag); pcSvg.addEventListener('pointercancel', endDrag);
+    var tools = {
+      pcSmaller: function (it) { pcScaleSelected(it, .88); },
+      pcLarger: function (it) { pcScaleSelected(it, 1.12); },
+      pcRotL: function (it) { it.rot -= 15; }, pcRotR: function (it) { it.rot += 15; },
+      pcFront: function (it) { var i = state.postcard.items.indexOf(it); if (i >= 0) { state.postcard.items.splice(i, 1); state.postcard.items.push(it); } },
+      pcDelete: function (it) { var i = state.postcard.items.indexOf(it); if (i >= 0) state.postcard.items.splice(i, 1); state.postcard.selected = null; }
+    };
+    Object.keys(tools).forEach(function (id) {
+      var btn = document.getElementById(id); if (!btn) return;
+      btn.addEventListener('click', function () {
+        var it = state.postcard.selected ? findPcItem(state.postcard.selected) : null; if (!it) return;
+        tools[id](it); renderPostcard();
+        sound(id === 'pcDelete' ? 'delete' : id === 'pcFront' ? 'paper' : (id === 'pcRotL' || id === 'pcRotR') ? 'rotate' : 'resize');
+      });
+    });
+    var clearBtn = $('#pcBgClear'); if (clearBtn) clearBtn.addEventListener('click', function () { if (!state.postcard.backgroundId) return; state.postcard.backgroundId = null; sound('paper'); renderPostcard(); toast('已换回素纸信笺，收集物还会保留在画面里'); });
+    var postPage = $('.page-postcard');
+    if (postPage) {
+      postPage.addEventListener('click', function (e) {
+        var dt = e.target.closest('[data-diy-tab]'); if (dt) { state.postcard.bagTab = dt.dataset.diyTab; renderDiySidebar(); return; }
+        var bd = e.target.closest('[data-diy-board]'); if (bd) { state.postcard.backgroundId = bd.dataset.diyBoard; sound('paper'); renderPostcard(); toast('已从左侧背包换上背景板'); return; }
+        var ds = e.target.closest('[data-diy-seal]'); if (ds) { state.postcard.sealId = ds.dataset.diySeal; sound('stamp'); renderPostcard(); var ww = WINDOW_BY_ID[ds.dataset.diySeal]; toast('右下角固定火漆印已换为「' + (ww ? ww.season + ' · ' + ww.name : '') + '」'); return; }
+      });
+    }
+    var txt = $('#pcTextInput');
+    if (txt) txt.addEventListener('input', function () {
+      var it = pcEditingText(); if (!it) return;
+      it.text = txt.value; pcSvg.innerHTML = buildPostcardMarkup();
+      var nm = $('#pcSelName'); if (nm) nm.textContent = '已选：' + pcName(it) + '（拖动文字纸条 · 角柄缩放 · 圆柄旋转）';
+    });
+    // v16：从右侧物品栏/左侧背包直接把贴纸、文字纸条拖进画布（轻点也可添加）
+    var paletteDrag = null;
+    if (postPage) postPage.addEventListener('pointerdown', function (e) {
+      var tile = e.target.closest('[data-pc-drag]'); if (!tile || e.button !== 0) return;
+      e.preventDefault();
+      sound('pick');
+      paletteDrag = { kind: tile.dataset.pcDrag, asset: tile.dataset.asset, pid: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, ghost: null };
+      try { tile.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (!paletteDrag || e.pointerId !== paletteDrag.pid) return;
+      var d = paletteDrag, dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+      if (!d.moved && Math.hypot(dx, dy) > 5) {
+        d.moved = true; var g = document.createElement('div'); g.className = 'pc-drag-ghost';
+        if (d.kind === 'text') g.innerHTML = '<div class="pc-drag-ghost-text">' + escXml(TEXT_BY_ID[d.asset].text) + '</div>';
+        else g.innerHTML = '<img src="' + stickerHref(d.asset) + '" alt="">';
+        document.body.appendChild(g); d.ghost = g;
+      }
+      if (d.ghost) {
+        d.ghost.style.left = e.clientX + 'px'; d.ghost.style.top = e.clientY + 'px';
+        var rr = pcSvg.getBoundingClientRect(), over = e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom;
+        d.ghost.classList.toggle('is-over', over);
+      }
+    });
+    function finishPaletteDrag(e) {
+      if (!paletteDrag || e.pointerId !== paletteDrag.pid) return;
+      var d = paletteDrag; paletteDrag = null; if (d.ghost) d.ghost.remove();
+      if (state.page !== 'postcard') return;
+      var rr = pcSvg.getBoundingClientRect(), inside = e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom;
+      if (d.moved && !inside) { toast('把素材拖到明信片的画面里再松手'); return; }
+      var it;
+      if (inside) { var p = pcPoint(e.clientX, e.clientY); it = d.kind === 'text' ? addPcTextItem(d.asset, p.x, p.y) : addPostcardItem('sticker', d.asset, p.x, p.y); }
+      else it = d.kind === 'text' ? addPcTextItem(d.asset) : addPostcardItem('sticker', d.asset);
+      if (!it) return;
+      renderPostcard();
+      sound('pop');
+      toast(d.moved ? '已把「' + pcName(it) + '」放进松开的位置' : '已添加「' + pcName(it) + '」，可拖动或用白手柄自由缩放、圆柄旋转');
+    }
+    document.addEventListener('pointerup', finishPaletteDrag); document.addEventListener('pointercancel', finishPaletteDrag);
+  }
+  var postImage = $('#postImage');
+  function showImageModal(dataUrl) {
+    if (!imageModal || !postImage) return;
+    sound('complete');
+    postImage.src = dataUrl; imageModal.hidden = false; toast('已生成你的 DIY 贴纸明信片：长按图片或右键可保存到相册'); 
+  }
+  function closeImageModal() { if (!imageModal) return; imageModal.hidden = true; if (postImage) postImage.removeAttribute('src'); }
+  async function savePostcardImage() {
+    var btn = $('#savePostBtn'); if (!btn || btn.disabled) return;
+    sound('camera');
+    btn.disabled = true; var old = btn.innerHTML; btn.innerHTML = '<span>正在生成你的明信片…</span><i aria-hidden="true">…</i>';
+    try {
+      await preloadStickerAssets(); if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+      renderPostcard(); pcDrag = null;
+      var clone = pcSvg.cloneNode(true); clone.removeAttribute('id');
+      clone.querySelectorAll('.pc-transform,.pc-selection-frame,.pc-handle,.pc-seal-slot-empty').forEach(function (el) { el.remove(); });
+      clone.querySelectorAll('.is-selected').forEach(function (el) { el.classList.remove('is-selected'); });
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); clone.setAttribute('width', '1600'); clone.setAttribute('height', '1000');
+      var xml = new XMLSerializer().serializeToString(clone);
+      var img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml));
+      var cv = document.createElement('canvas'); cv.width = 1600; cv.height = 1000; var ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, 1600, 1000);
+      var dataUrl = cv.toDataURL('image/png');
+      state.postcard.savedOnce = true; updateChrome();
+      var ua = navigator.userAgent || '', iOS = /iP(hone|ad|od)/.test(ua) || (ua.indexOf('Macintosh') !== -1 && 'ontouchend' in document), inWeChat = /MicroMessenger/i.test(ua);
+      if (!iOS && !inWeChat) {
+        try { var blob = cv.toBlob ? await new Promise(function (resolve) { cv.toBlob(resolve, 'image/png'); }) : null; var href = blob ? URL.createObjectURL(blob) : dataUrl; var a = document.createElement('a'); a.href = href; a.download = '翠微有信-我的DIY贴纸明信片.png'; document.body.appendChild(a); a.click(); document.body.removeChild(a); if (blob) setTimeout(function () { URL.revokeObjectURL(href); }, 6000); } catch (e) {}
+      }
+      showImageModal(dataUrl);
+    } catch (e) { console.error(e); toast('明信片生成失败，请稍后再试'); }
+    finally { btn.disabled = false; btn.innerHTML = old; }
+  }
+
+  // ---------- 初始化与事件 ----------
+  function init() {
+    if (EMBED) document.body.classList.add('in-frame');
+    var fb = $('#frameBack');
+    if (EMBED && fb) {
+      var fbl = $('#frameBackLabel'), fba = $('#frameBackArrow');
+      if (fbl) fbl.textContent = '返回地图'; if (fba) fba.textContent = '←';
+      fb.setAttribute('aria-label', '返回校园导览地图');
+    }
+    fitStage();
+    window.addEventListener('resize', fitStage);
+    if (window.visualViewport) { window.visualViewport.addEventListener('resize', fitStage); window.visualViewport.addEventListener('scroll', fitStage); }
+    window.addEventListener('orientationchange', function () { setTimeout(fitStage, 120); });
+    var gateBtn = $('#gateContinue');
+    if (gateBtn) gateBtn.addEventListener('click', function () {
+      state.gateDismissed = true; document.body.classList.remove('show-gate'); fitStage();
+      // v18 手机：在用户这次手势里尽量进入全屏并锁定横屏，失败也静默退回普通旋转提示
+      try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().then(function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); } catch (e) {} }).catch(function () {}); } catch (e) {}
+    });
+
+    $('#coverEnvArt').innerHTML = F.COVER_ENVELOPE;
+    $('#coverSealArt').innerHTML = F.ICONS.seal;
+    $('#coverSeal').addEventListener('click', openCover); $('#startBookBtn').addEventListener('click', openCover);
+    $('#homeBtn').addEventListener('click', function () { if (state.page !== 'cover') goPage('cover'); });
+    $('#frameBack').addEventListener('click', function () { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'cyyx-back-to-map' }, '*'); else location.href = 'map.html'; });
+    $$('#dockNav .ticket').forEach(function (b) { b.addEventListener('click', function () { goPage(b.dataset.goto); }); });
+    $('#restartBtn').addEventListener('click', function () { if (window.confirm('重新开始会清空已收集的背景板、火漆印、贴纸和明信片。确定重新开始吗？')) { state.busy = true; location.hash = 'cover'; location.reload(); } });
+
+    initSceneryControls(); renderScenery(); initSceneryFreeDrag(); renderWindows(); renderCulture(); initPostcard();
+    if (EMBED) renderPostcard(); else renderPostcard();
+    preloadStickerAssets().then(function () { if (state.page === 'postcard') renderPostcard(); });
+
+    $('#seasonOpts').addEventListener('click', function (e) { var b = e.target.closest('[data-env]'); if (b) setSceneryEnv(b.dataset.env, b.dataset.val); });
+    $('#timeOpts').addEventListener('click', function (e) { var b = e.target.closest('[data-env]'); if (b) setSceneryEnv(b.dataset.env, b.dataset.val); });
+    $('#weatherOpts').addEventListener('click', function (e) { var b = e.target.closest('[data-env]'); if (b) setSceneryEnv(b.dataset.env, b.dataset.val); });
+    $('#sceneryTray').addEventListener('click', function (e) { var b = e.target.closest('[data-sc-token]'); if (b) selectScToken(b.dataset.scToken); });
+    $('#scArtLayer').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sc-slot]'); if (!b) return; var id = b.dataset.scSlot;
+      if (state.scenery.placed[id]) { var it = F.SCENERY.filter(function (x) { return x.id === id; })[0]; state.scenery.info = '已拼好的风景「' + it.name + '」 · ' + it.desc; var info = $('#scInfo'); if (info) info.textContent = state.scenery.info; popBurst(b); return; }
+      if (!state.scenery.selected) { toast('先在下方点选一枚风物图签，再点亮它对应的空白剪影'); wiggle(b); return; }
+      if (state.scenery.selected === id) { placeScenery(id); return; }
+      var chosen = F.SCENERY.filter(function (x) { return x.id === state.scenery.selected; })[0]; toast('这枚「' + (chosen ? chosen.name : '') + '」图签要放到它自己形状的剪影上哦'); wiggle(b);
+    });
+    $('#scSaveBtn').addEventListener('click', saveSceneryBoard);
+    $('#scSaved').addEventListener('click', function (e) {
+      var del = e.target.closest('[data-del-board]'); if (del) { deleteSavedBoard(del.dataset.delBoard); return; }
+      var use = e.target.closest('[data-apply-board]'); if (use) applySavedBoard(use.dataset.applyBoard);
+    });
+    $('#winGallery').addEventListener('click', function (e) { var b = e.target.closest('[data-win-action]'); if (b) activateWindow(b.dataset.winAction, b); });
+    var winPage = $('.page-windows'); if (winPage) winPage.addEventListener('click', function (e) { var tab = e.target.closest('[data-win-tab]'); if (tab) selectWinTab(tab.dataset.winTab); });
+    $('#cultureTray').addEventListener('click', function (e) { var b = e.target.closest('[data-culture-token]'); if (b) selectCultureToken(b.dataset.cultureToken); });
+    $('#cultureRows').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-culture-slot]'); if (!b) return; var id = b.dataset.cultureSlot, row = b.closest('.cul-row');
+      if (state.culture.done[id]) { toast('「' + CULTURE_BY_ID[id].name + '」已完成，奖励贴纸已经收入背包'); return; }
+      if (!state.culture.selected) { toast('先点选下方对应的文化徽章，再点这里贴上'); wiggle(row); return; }
+      if (state.culture.selected === id) { placeCulture(id); return; }
+      toast('这枚「' + CULTURE_BY_ID[state.culture.selected].name + '」徽章要放到标着它名字的位置哦'); wiggle(row);
+    });
+    $('#openBag').addEventListener('click', function () { openBag(); });
+    $('#pcOpenBag').addEventListener('click', function () { openBag(state.scenery.saved.length ? 'boards' : 'seals'); });
+    $('#bagClose').addEventListener('click', closeBag);
+    bagLayer.addEventListener('click', function (e) {
+      if (e.target === bagLayer) { closeBag(); return; }
+      var tab = e.target.closest('[data-bag-tab]'); if (tab) { state.bagTab = tab.dataset.bagTab; renderBag(); return; }
+      var del = e.target.closest('[data-delete-board]'); if (del) { var did = del.dataset.deleteBoard; deleteSavedBoard(did); if (!bagLayer.hidden) renderBag(); return; }
+      var bd = e.target.closest('[data-bag-board]'); if (bd) { useBagBoard(bd.dataset.bagBoard); return; }
+      var sl = e.target.closest('[data-bag-seal]'); if (sl) { useBagCollectible('seal', sl.dataset.bagSeal); return; }
+      var sk = e.target.closest('[data-bag-sticker]'); if (sk) { useBagCollectible('sticker', sk.dataset.bagSticker); return; }
+    });
+    $('#rewardClose').addEventListener('click', closeReward);
+    $('#rewardBagBtn').addEventListener('click', function () { var tab = currentReward && currentReward.bagTab; closeReward(); openBag(tab); });
+    $('#savePostBtn').addEventListener('click', savePostcardImage);
+    imageModal.addEventListener('click', function (e) { if (e.target === imageModal) closeImageModal(); });
+    $('#imageModalClose').addEventListener('click', closeImageModal);
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (!imageModal.hidden) { closeImageModal(); return; }
+      if (!rewardLayer.hidden) { closeReward(); return; }
+      if (!bagLayer.hidden) { closeBag(); return; }
+      if (state.postcard.selected) { state.postcard.selected = null; renderPostcard(); }
+    });
+
+    var initialPage = pageFromHash();
+    if (initialPage) {
+      state.coverStamped = true; state.gateDismissed = true; document.body.classList.remove('show-gate'); fitStage();
+      if (initialPage !== state.page) swapPage(initialPage);
+    }
+    renderCoverState(); updateChrome();
+    window.addEventListener('hashchange', function () {
+      var p = pageFromHash(); if (!p || p === state.page) return;
+      state.busy = false; wipeEl.classList.remove('is-in', 'is-out'); state.coverStamped = true; state.gateDismissed = true; document.body.classList.remove('show-gate'); fitStage(); swapPage(p);
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitStage(); }).catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

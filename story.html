@@ -1,0 +1,292 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102B36">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>翠微有信 · 城院文化手账｜苏州城市学院</title>
+<meta name="description" content="《翠微有信》可收集的城院文化手账：拼贴校园风景收集背景板，点亮四时窗景收集火漆印，完成文化建设收集贴纸，最后在贴纸明信片上自由拼贴并保存自己的作品。">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/css/style.css?v=18.1">
+</head>
+<body class="story-doc">
+<div class="viewport" id="viewport">
+  <div class="stage" id="stage">
+    <div class="artboard" id="artboard" data-page="cover">
+
+      <header class="topbar" id="topbar">
+        <button class="brand" id="homeBtn" type="button" aria-label="回到翠微有信手账封面">
+          <span class="brand-seal">翠</span>
+          <span class="brand-text"><b>翠微有信</b><small>LETTERS FROM CUIHUI LAKE · 城院文化手账</small></span>
+        </button>
+        <div class="top-center">
+          <span class="top-chapter" id="topChapter">00 / 封面</span>
+          <span class="top-badge">可收集 · 可拼贴 · 可保存</span>
+        </div>
+        <div class="top-actions">
+          <button class="bag-btn" id="openBag" type="button" aria-label="打开我的背包">
+            <span class="bag-ico" aria-hidden="true">囊</span><span>我的背包</span><b id="bagCount">0</b>
+          </button>
+          <button class="map-btn" id="frameBack" type="button" aria-label="探索校园导览地图"><span class="map-ico" aria-hidden="true"><svg viewBox="0 0 36 28" xmlns="http://www.w3.org/2000/svg"><path d="M2 5 L11 2 L25 6 L34 3 L34 23 L25 26 L11 22 L2 25 Z" fill="#F6DE9B" stroke="#FFF8E3" stroke-width="1.4" stroke-linejoin="round"/><path d="M11 2 V22 M25 6 V26" stroke="#102B36" stroke-width="1.3" opacity=".46"/><path d="M4 23 L11 22 L25 26 L34 23" fill="none" stroke="#2B8C80" stroke-width="2.2" stroke-linejoin="round"/><path d="M15 21 L20 13 L25 19 L29 15 L32 18" fill="none" stroke="#2B8C80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 9.5 C18 6 21 4 23.5 5.5 C27 7.5 25 12 22 15 C19 13 18 11 18 9.5 Z" fill="#D95545" stroke="#102B36" stroke-width="1.2"/><circle cx="22.2" cy="9.3" r="1.5" fill="#FFF8E3"/></svg></span><span class="map-label" id="frameBackLabel">探索校园地图</span><span class="map-arrow" id="frameBackArrow" aria-hidden="true">↗</span></button>
+        </div>
+      </header>
+
+      <main class="pages" id="pages">
+
+        <!-- ============ 00 封面 · 手账入口 ============ -->
+        <section class="page page-cover is-active" data-page="cover" aria-label="翠微有信手账封面">
+          <div class="cover-deco cover-deco-a" aria-hidden="true"></div>
+          <div class="cover-deco cover-deco-b" aria-hidden="true"></div>
+          <div class="cover-copy">
+            <p class="kicker">苏州城市学院 · 一本可以收集的青春来信</p>
+            <h1 class="cover-title"><span>翠微</span><span>有信</span></h1>
+            <p class="cover-en">LETTERS FROM CUIHUI LAKE</p>
+            <p class="cover-lead">把校园的风景、四时与文脉，<br>一页一页，做成寄给自己的明信片。</p>
+            <div class="cover-steps" aria-label="手账玩法">
+              <span><b>01</b> 风景拼贴 <i>→</i> 背景板</span>
+              <span><b>02</b> 四时窗景 <i>→</i> 火漆印</span>
+              <span><b>03</b> 文化建设 <i>→</i> 贴纸</span>
+              <span><b>04</b> 自由 DIY <i>→</i> 明信片</span>
+            </div>
+            <button class="btn-primary start-btn" id="startBookBtn" type="button">拆开信封 · 先看校园导览地图 <span aria-hidden="true">→</span></button>
+            <p class="cover-foot">完成前三章的互动，把收集物装进背包，再去最后一页做一张只属于你的翠微明信片。</p>
+          </div>
+          <div class="cover-visual">
+            <div class="cover-env" id="coverEnv">
+              <div class="cover-env-art" id="coverEnvArt"></div>
+              <button class="cover-seal-btn" id="coverSeal" type="button" aria-label="点按火漆印，拆开翠微来信">
+                <span id="coverSealArt"></span><em>点我拆信</em>
+              </button>
+              <span class="cover-post-stamp" aria-hidden="true">苏州<br>吴中</span>
+            </div>
+            <p class="cover-hint">点一下信封上的火漆印，拆开这封从翠微湖畔寄来的信</p>
+          </div>
+        </section>
+
+        <!-- ============ 01 校园风景 · 拼贴实验室 ============ -->
+        <section class="page page-scenery" data-page="scenery" aria-label="校园风景拼贴">
+          <div class="sc-left">
+            <p class="kicker">01 / 校园风景 · 山水点亮</p>
+            <h2>先见山水，<br><span>再点亮一座城院。</span></h2>
+            <p class="lead">背景板是一幅统一的几何山水，六处城院风物先留下半透明的空白剪影。点选下方风物图签，再点或按住拖动对应剪影把它点亮；点亮后可以像拼贴明信片一样自由拖动、用白色手柄缩放、拖圆柄旋转它们。调四季、昼夜与天气，看窗灯初上、树色更替。</p>
+            <div class="progress-chip"><span>风景拼贴</span><b id="scCount">0</b><span>/ 6</span><span class="chip-dots" id="scDots"></span></div>
+
+            <div class="sc-controls" aria-label="风景环境调节">
+              <div class="ctrl-row"><span class="ctrl-label">四季</span><div class="ctrl-options" id="seasonOpts"></div></div>
+              <div class="ctrl-row"><span class="ctrl-label">时分</span><div class="ctrl-options" id="timeOpts"></div></div>
+              <div class="ctrl-row"><span class="ctrl-label">天气</span><div class="ctrl-options" id="weatherOpts"></div></div>
+            </div>
+
+            <div class="sc-save-row">
+              <button class="btn-primary sc-save-btn" id="scSaveBtn" type="button" disabled>把这张搭配存为背景板 <span aria-hidden="true">＋</span></button>
+              <span class="save-count" id="scSaveCount">已存 0 / 4</span>
+            </div>
+            <div class="saved-head"><b>我的背景板小样</b><small>最多保存 4 张，可点 × 自由删除</small></div>
+            <div class="sc-saved" id="scSaved"></div>
+            <p class="sc-info" id="scInfo">点选下方风物图签，再点或拖动对应剪影把它点亮。点亮后按住风物自由拖动，拖白色手柄缩放、顶部圆柄旋转。</p>
+          </div>
+          <div class="sc-right">
+            <div class="scene-panel" id="sceneryPanel" data-season="spring" data-time="day" data-weather="sunny">
+              <div class="sc-unified-host" id="sceneryScene" role="img" aria-label="城院几何山水长卷：山群、湖水、图书馆倒影、墙上花窗、垂柳、月下宝塔、行春桥与融城之门同在一幅画里；六处建筑可逐一点亮"></div>
+              <div class="sc-art-layer" id="scArtLayer"></div>
+              <span class="panel-badge">CAMPUS · 城院风景</span>
+              <span class="env-readout" id="scReadout">春 · 白天 · 晴天</span>
+            </div>
+            <div class="sc-tray" id="sceneryTray" aria-label="校园风物图签：点选后在背景板上点亮对应剪影"></div>
+          </div>
+        </section>
+
+        <!-- ============ 02 四时窗景 · v16 左右窗签 + 中央放大动态窗画 ============ -->
+        <section class="page page-windows win-v16" data-page="windows" aria-label="四时窗景">
+          <aside class="win-side win-side-left">
+            <div class="win-side-head">
+              <p class="kicker">02 / 四时窗景 · 动态窗画</p>
+              <h2>四时入窗，<br><span>收下火漆印。</span></h2>
+              <p class="lead">春湖、夏园、秋山、冬城。从上到下一列四季窗签任选一扇，中央会放大它的动态绘制图与风物文本。</p>
+            </div>
+            <div class="win-nav win-nav-all" id="winNavLeft" aria-label="四季窗景选择：春、夏、秋、冬一列"></div>
+            <p class="win-side-note">四季窗签 · 一列从上到下 ↓ 点选切换中央窗画</p>
+          </aside>
+          <div class="win-focus" id="winGallery" aria-live="polite"></div>
+          <aside class="win-side win-side-right">
+            <div class="win-nav" id="winNavRight" aria-hidden="true"></div>
+            <div class="win-progress-panel">
+              <div class="win-progress-title"><span>四时火漆印</span><small>窗景圆形静态画</small></div>
+              <div class="win-progress" id="winProgress" aria-label="四时火漆印进度"></div>
+            </div>
+            <p class="win-note">每一扇窗只需轻推一次，就会收下一枚等于该窗画静帧的圆形火漆印。集齐四枚后，明信片右下角的固定印位可换用它们。</p>
+          </aside>
+        </section>
+
+        <!-- ============ 03 文化建设 · 双面绣图谱 ============ -->
+        <section class="page page-culture" data-page="culture" aria-label="文化建设">
+          <div class="cul-left">
+            <p class="kicker">03 / 文化建设 · 双面绣图谱</p>
+            <h2>把一座城，<br>绣进一所大学。</h2>
+            <p class="lead">苏州城市学院把非遗、昆曲、评弹与江南文化请进课堂。把五枚文化徽章放回图谱里的位置，每完成一项，就能解锁一组文化贴纸。</p>
+            <div class="progress-chip"><span>文化互动</span><b id="cultureCount">0</b><span>/ 5</span><span class="chip-dots" id="cultureDots"></span></div>
+            <blockquote class="cul-quote">“双面绣”既是苏州工艺，也是城院气质：一面扎根本土文化，一面融进城市发展。</blockquote>
+            <p class="source-note">文化资料参考学校官网、信息公开网及公开报道；插画贴纸由你提供的素材拆出。</p>
+          </div>
+          <div class="cul-mid">
+            <div class="cul-board" id="cultureBoard">
+              <div class="cul-board-head"><span>A 面 · 校园本土文化建设</span><b id="boardCount">0 / 5</b></div>
+              <div class="cul-rows" id="cultureRows"></div>
+            </div>
+            <div class="cul-tray" id="cultureTray" aria-label="文化徽章托盘"></div>
+            <p class="cul-hint" id="culHint">点选下方一枚文化徽章，再点它对应的虚线圆。完成五项，十枚文化贴纸全部集齐。</p>
+          </div>
+          <aside class="cul-right" id="motifPanel" aria-label="姑苏语汇设计转译">
+            <div class="motif-head"><span>B 面 · 姑苏语汇</span><b>设计转译</b></div>
+            <div class="motif-list" id="motifList"></div>
+            <div class="motif-seal" id="motifSeal"><span>双面绣</span><b>成</b></div>
+            <p class="motif-note">每完成一项校园文化互动，右侧就点亮一类对应的姑苏语汇；五项贴齐，“双面绣”完成。</p>
+          </aside>
+        </section>
+
+        <!-- ============ 04 贴纸明信片 · v16 背包栏 / 物品栏 / 自由变换框 / 文本 ============ -->
+        <section class="page page-postcard postcard-v16" data-page="postcard" aria-label="贴纸明信片 DIY">
+          <aside class="diy-bagbar" aria-label="左侧背包栏">
+            <div class="diy-bag-head">
+              <p class="kicker">MY BAG · 左侧背包栏</p>
+              <h3>我的背包</h3>
+              <p>点选或拖出你已收集的素材</p>
+            </div>
+            <div class="diy-tabs" role="tablist" aria-label="背包素材分类">
+              <button type="button" class="is-active" data-diy-tab="stickers" aria-selected="true"><b>贴纸</b><span id="diyCountStickers">0 / 10</span></button>
+              <button type="button" data-diy-tab="boards" aria-selected="false"><b>背景板</b><span id="diyCountBoards">0 / 4</span></button>
+              <button type="button" data-diy-tab="seals" aria-selected="false"><b>火漆印</b><span id="diyCountSeals">0 / 4</span></button>
+            </div>
+            <div class="diy-bag-body" id="diyBagBody"></div>
+            <div class="diy-bag-foot">
+              <span id="diyBagHint">已收集的贴纸也可以从右侧物品栏拖进明信片。</span>
+              <button id="pcOpenBag" class="diy-bag-more" type="button">打开大背包 ↗</button>
+            </div>
+          </aside>
+          <div class="post-center">
+            <div class="postcard" id="postcardCard">
+              <svg id="pcSvg" viewBox="0 0 800 500" role="img" aria-label="可自由拼贴、带缩放旋转框与文字编辑的翠微有信明信片"></svg>
+            </div>
+            <div class="pc-editbar" id="pcEditbar">
+              <span class="pc-selected" id="pcSelName">点选画面里的贴纸或文字纸条，即可拖动 / 调整</span>
+              <div class="pc-tools" aria-label="选中元素编辑工具">
+                <button id="pcSmaller" type="button" title="缩小选中元素">－</button>
+                <button id="pcLarger" type="button" title="放大选中元素">＋</button>
+                <button id="pcRotL" type="button" title="向左旋转 15 度">↺</button>
+                <button id="pcRotR" type="button" title="向右旋转 15 度">↻</button>
+                <button id="pcFront" type="button" title="置顶选中元素">置顶</button>
+                <button id="pcDelete" type="button" title="删除选中元素" class="is-danger">删除</button>
+              </div>
+            </div>
+          </div>
+          <aside class="post-right diy-shelfbar" aria-label="右侧物品栏与文本编辑">
+            <div class="pc-shelf-head">
+              <p class="kicker">ITEM SHELF · 右侧物品栏</p>
+              <h3>拖进你的明信片</h3>
+              <p>按住素材或文字纸条，拖到左边明信片上；也可以轻点添加。</p>
+            </div>
+            <div id="pcItemShelf" class="pc-item-shelf"></div>
+            <div class="pc-text-editor">
+              <label for="pcTextInput">文本编辑框 <small>选中文字纸条后修改</small></label>
+              <textarea id="pcTextInput" rows="2" placeholder="选一张默认文字纸条，或点选画布上的文字…" disabled></textarea>
+              <span id="pcTextHint">提供三种默认文字：主标题 / 江南短句 / 学校落款。文字纸条可拖动、拖动角柄缩放、拖动上方圆柄旋转。</span>
+            </div>
+            <div class="pc-mini-card">
+              <div class="pc-statline"><span>当前背景</span><b id="pcBgName">素纸信笺</b></div>
+              <div class="pc-statline"><span>拼贴元素</span><b id="pcItemCount">0 件</b></div>
+              <div class="pc-mini-actions">
+                <button id="pcBgClear" class="btn-ghost pc-clear-btn" type="button">换回素纸底</button>
+                <button class="btn-save-post pc-save-compact" id="savePostBtn" type="button"><span>保存明信片 PNG</span><i aria-hidden="true">↓</i></button>
+              </div>
+              <p class="pc-save-tip" id="pcSaveTip">固定火漆印在右下角，贴纸与文字可自由摆放。</p>
+            </div>
+          </aside>
+        </section>
+
+      </main>
+
+      <footer class="dock" id="dock">
+        <div class="dock-left">
+          <button class="dock-restart" id="restartBtn" type="button" aria-label="重新开始手账" title="重新开始手账">↺</button>
+          <p class="dock-hint" id="dockHint">点亮火漆印，开启你的翠微手账</p>
+        </div>
+        <nav class="dock-nav" id="dockNav" aria-label="手账章节票根">
+          <button class="ticket" type="button" data-goto="scenery"><b>01</b><span>校园风景</span><i aria-hidden="true"></i></button>
+          <button class="ticket" type="button" data-goto="windows"><b>02</b><span>四时窗景</span><i aria-hidden="true"></i></button>
+          <button class="ticket" type="button" data-goto="culture"><b>03</b><span>文化建设</span><i aria-hidden="true"></i></button>
+          <button class="ticket" type="button" data-goto="postcard"><b>04</b><span>贴纸明信片</span><i aria-hidden="true"></i></button>
+        </nav>
+        <div class="dock-right"><span class="dock-progress" id="dockProgress">收集物 0 / 18</span></div>
+      </footer>
+
+      <div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <!-- 获得收集物提示 -->
+      <div class="reward-layer" id="rewardLayer" hidden>
+        <div class="reward-card" role="dialog" aria-modal="true" aria-labelledby="rewardTitle">
+          <p class="reward-kicker">NEW COLLECTIBLE · 获得收集物</p>
+          <div class="reward-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="reward-items" id="rewardItems"></div>
+          <p class="reward-kind" id="rewardKind">收集物</p>
+          <h2 id="rewardTitle"></h2>
+          <p class="reward-note" id="rewardNote"></p>
+          <div class="reward-actions">
+            <button class="btn-primary" id="rewardClose" type="button">收进背包</button>
+            <button class="btn-ghost" id="rewardBagBtn" type="button">打开背包看看</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 我的背包 · 三种标签 -->
+      <div class="bag-layer" id="bagLayer" hidden>
+        <section class="bag-panel" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
+          <header class="bag-head">
+            <div><p class="bag-kicker">MY COLLECTION · 我的收集物</p><h2 id="bagTitle">翠微背包</h2></div>
+            <div class="bag-total"><b id="bagOwned">0</b><span>/ 18</span><small>已收集</small></div>
+            <button class="bag-close" id="bagClose" type="button" aria-label="关闭背包">×</button>
+          </header>
+          <div class="bag-tabs" role="tablist" aria-label="背包分类">
+            <button class="bag-tab is-active" type="button" role="tab" aria-selected="true" data-bag-tab="boards"><b>背景板</b><span id="tabCountBoards">0 / 4</span></button>
+            <button class="bag-tab" type="button" role="tab" aria-selected="false" data-bag-tab="seals"><b>火漆印</b><span id="tabCountSeals">0 / 4</span></button>
+            <button class="bag-tab" type="button" role="tab" aria-selected="false" data-bag-tab="stickers"><b>贴纸</b><span id="tabCountStickers">0 / 10</span></button>
+          </div>
+          <div class="bag-body" id="bagBody"></div>
+          <footer class="bag-foot" id="bagFoot">完成对应章节的互动，收集物就会自动装进这里；在最后一页可以从背包取用它们。</footer>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 竖屏提示 -->
+  <div class="rotate-gate" id="rotateGate" aria-label="横屏提示">
+    <div class="gate-card">
+      <div class="gate-art" aria-hidden="true"><span class="gate-phone"></span><span class="gate-arrow">↻</span></div>
+      <p class="gate-kicker">CUIHUI YOUXIN · 可收集的城院文化手账</p>
+      <h2>请横屏观看</h2>
+      <p>这是一本 16:9 的横版互动手账：把手机横过来，拼贴画布、窗景、背包和明信片会更清楚、更好玩。</p>
+      <button class="gate-btn" id="gateContinue" type="button">仍要竖屏预览</button>
+    </div>
+  </div>
+
+  <!-- 保存 PNG 的图片弹层 -->
+  <div class="modal" id="imageModal" hidden role="dialog" aria-modal="true" aria-label="保存自制贴纸明信片">
+    <div class="modal-card">
+      <p class="modal-head">你的翠微来信已生成 <small>长按图片可保存到相册</small></p>
+      <img id="postImage" alt="刚刚生成的翠微有信 DIY 贴纸明信片">
+      <button class="modal-close" id="imageModalClose" type="button">回到拼贴台</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/sfx.js?v=18.1"></script>
+<script src="assets/js/flat.js?v=18.1"></script>
+<script src="assets/js/culture-assets.js?v=18.1"></script>
+<script src="assets/js/scenery-art.js?v=18.1"></script>
+<script src="assets/js/app.js?v=18.1"></script>
+</body>
+</html>
