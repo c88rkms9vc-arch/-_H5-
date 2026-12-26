@@ -116,29 +116,41 @@
   }
   function fitStage() {
     var vw = window.innerWidth, vh = window.innerHeight;
-    // v20 手机不再要求横屏：竖屏直接显示按宽度铺满的 16:9 横版画板；横屏仍可上下轻滑
+    // v24 手机竖屏：用 CSS 将整块 16:9 画板顺时针旋转90°，在竖屏视口里模拟横屏（无需开系统旋转）
     var portraitBoard = vw <= 620 && vh > vw * 1.05;
     var mobileLandscape = vw <= 960 && vw > vh && vh < 620;
     document.body.classList.toggle('is-mobile-landscape', mobileLandscape);
     document.body.classList.toggle('is-portrait-board', portraitBoard);
     document.body.classList.remove('show-gate');
-    var s, ox, oy;
+    var s, ox, oy, rotated = false;
     if (mobileLandscape) {
       s = vw / BOX_W; ox = 0; oy = 0;
       stage.style.width = '100%'; stage.style.height = Math.ceil(BOX_H * s) + 'px'; stage.style.bottom = 'auto';
     } else {
       stage.style.width = ''; stage.style.height = ''; stage.style.bottom = '';
-      s = Math.min(vw / BOX_W, vh / BOX_H);
-      ox = (vw - BOX_W * s) / 2; oy = (vh - BOX_H * s) / 2;
+      if (portraitBoard) {
+        // 旋转90°后画板的视觉宽高变成 BOX_H×s、BOX_W×s；取“旋转后仍完整放入竖屏”的等比缩放
+        s = Math.min(vw / BOX_H, vh / BOX_W); rotated = true;
+        // 先scale→绕左上角rotate90(顺时针)→translate到竖屏视口中心
+        ox = vw / 2 + BOX_H * s / 2; oy = vh / 2 - BOX_W * s / 2;
+      } else {
+        s = Math.min(vw / BOX_W, vh / BOX_H);
+        ox = (vw - BOX_W * s) / 2; oy = (vh - BOX_H * s) / 2;
+      }
     }
     currentScale = s;
-    artboard.style.transform = 'translate(' + ox.toFixed(2) + 'px,' + oy.toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
+    artboard.style.transform = 'translate(' + ox.toFixed(2) + 'px,' + oy.toFixed(2) + 'px) ' + (rotated ? 'rotate(90deg) ' : '') + 'scale(' + s.toFixed(4) + ')';
+  }
+  // 屏幕(clientX/Y) → 画板内部逻辑坐标(1440×810)。竖屏画板顺时针旋转90°，因此两轴互换并取反一轴。
+  function clientToArt(clientX, clientY) {
+    var r = artboard.getBoundingClientRect(), s = currentScale || 1;
+    if (document.body.classList.contains('is-portrait-board')) return { x: (clientY - r.top) / s, y: (r.right - clientX) / s };
+    return { x: (clientX - r.left) / s, y: (clientY - r.top) / s };
   }
   function popBurst(target) {
     if (reduceMotion || !target) return;
-    var r = target.getBoundingClientRect(), ar = artboard.getBoundingClientRect();
-    var sx = ar.width / BOX_W, sy = ar.height / BOX_H;
-    var x = (r.left - ar.left) / sx + (r.width / sx) / 2, y = (r.top - ar.top) / sy + (r.height / sy) / 2;
+    var r = target.getBoundingClientRect(), pt = clientToArt(r.left + r.width / 2, r.top + r.height / 2);
+    var x = pt.x, y = pt.y;
     var host = document.createElement('div');
     host.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:0;height:0;z-index:88;pointer-events:none;';
     artboard.appendChild(host);
@@ -298,8 +310,8 @@
     if (EMBED || reduceMotion || state.page !== 'cover' || pageFromHash() || (window.CUIHUI_ROUTE && window.CUIHUI_ROUTE.incoming)) { document.body.classList.remove('intro-running'); return; }
     document.body.classList.add('intro-running');
     // 读取正常首页布局：禁用浮动后量取真实信封中心（画板逻辑坐标）
-    var ar = artboard.getBoundingClientRect(), er = env.getBoundingClientRect(), sc = ar.width / BOX_W || 1;
-    var finalCx = (er.left + er.width / 2 - ar.left) / sc, finalCy = (er.top + er.height / 2 - ar.top) / sc;
+    var er = env.getBoundingClientRect(), ep = clientToArt(er.left + er.width / 2, er.top + er.height / 2);
+    var finalCx = ep.x, finalCy = ep.y;
     var centerCx = 720, centerCy = 362, dx = centerCx - finalCx, dy = centerCy - finalCy;
     try {
       introAnims.push(env.animate([
@@ -864,11 +876,12 @@
     var suppressClick = 0, drag = null, STEP = 244;
     car.addEventListener('pointerdown', function (e) {
       if (e.button && e.button !== 0) return; if (e.target.closest('.culture-arrow')) return;
-      drag = { pid: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastT: performance.now(), v: 0, moved: false };
+      var ap = clientToArt(e.clientX, e.clientY);
+      drag = { pid: e.pointerId, x: ap.x, y: ap.y, lastX: ap.x, lastT: performance.now(), v: 0, moved: false };
     });
     car.addEventListener('pointermove', function (e) {
       if (!drag || drag.pid !== e.pointerId) return;
-      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      var ap = clientToArt(e.clientX, e.clientY), dx = ap.x - drag.x, dy = ap.y - drag.y;
       if (!drag.moved) {
         if (Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) {
           drag.moved = true; car.classList.add('is-dragging');
@@ -876,7 +889,7 @@
         } else return;
       }
       var now = performance.now(), dt = Math.max(1, now - drag.lastT);
-      drag.v = drag.v * .55 + ((e.clientX - drag.lastX) / dt) * .45; drag.lastX = e.clientX; drag.lastT = now;
+      drag.v = drag.v * .55 + ((ap.x - drag.lastX) / dt) * .45; drag.lastX = ap.x; drag.lastT = now;
       // 1:1 跟手：不重建卡片，只把指针位移实时加到每张海报的 transform 上
       car.style.setProperty('--dragx', dx.toFixed(1) + 'px');
       drag.dx = dx;
@@ -886,7 +899,8 @@
       var d = drag; drag = null; car.classList.remove('is-dragging');
       if (!d.moved) return;
       try { car.releasePointerCapture(e.pointerId); } catch (err) {}
-      var dx = (cancelled ? d.dx : e.clientX - d.x) || 0; suppressClick = Date.now() + 320;
+      var endArt = cancelled ? null : clientToArt(e.clientX, e.clientY);
+      var dx = (cancelled ? d.dx : endArt.x - d.x) || 0; suppressClick = Date.now() + 320;
       // 先恢复原有 CSS transitions 并把指针临时位移归零，再更新 current：
       // 同一批卡片从“手指拖到的位置”弹性滑到最近的卡位，而不是重建DOM直接切换。
       car.style.setProperty('--dragx', '0px');
@@ -938,6 +952,7 @@
   }
   function scratchPoint(e) {
     var r = $('#scratchCanvas').getBoundingClientRect();
+    if (document.body.classList.contains('is-portrait-board')) return { x: (e.clientY - r.top) / r.height * SCR_W, y: (r.right - e.clientX) / r.width * SCR_H };
     return { x: (e.clientX - r.left) / r.width * SCR_W, y: (e.clientY - r.top) / r.height * SCR_H };
   }
   function scratchPaintDot(ctx, p) { ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(p.x, p.y, SCR_BRUSH, 0, Math.PI * 2); ctx.fill(); }
@@ -1064,22 +1079,29 @@
     var target = $('#openBag'); if (!target || !src || !fromRect) return;
     var tr = target.getBoundingClientRect();
     if (!tr.width) return;
+    // v24 · 手机竖屏时画板整体旋转了90°：飞行物是body直属fixed元素，需要自己补上90°朝向并使用交换后的宽高
+    var rotatedToss = document.body.classList.contains('is-portrait-board');
     var el = document.createElement('img');
     el.className = 'bag-toss-item'; el.alt = ''; el.src = src;
-    el.style.width = fromRect.width + 'px'; el.style.height = fromRect.height + 'px';
+    var tw = rotatedToss ? fromRect.height : fromRect.width, th = rotatedToss ? fromRect.width : fromRect.height;
+    el.style.width = tw + 'px'; el.style.height = th + 'px';
     el.style.objectFit = 'contain';
     document.body.appendChild(el);
-    var startX = fromRect.left, startY = fromRect.top;
-    var endX = tr.left + tr.width * .38 - fromRect.width / 2, endY = tr.top + tr.height / 2 - fromRect.height / 2;
+    var targetCx = rotatedToss ? tr.left + tr.width / 2 : tr.left + tr.width * .38;
+    var targetCy = rotatedToss ? tr.top + tr.height * .38 : tr.top + tr.height / 2;
+    var startX = rotatedToss ? fromRect.left + (th - tw) / 2 : fromRect.left;
+    var startY = rotatedToss ? fromRect.top + (tw - th) / 2 : fromRect.top;
+    var endX = targetCx - tw / 2, endY = targetCy - th / 2;
     var dx = endX - startX, dy = endY - startY;
     var lift = Math.max(120, Math.min(230, Math.abs(dx) * .18 + 110));
+    var lx = rotatedToss ? lift : 0, ly = rotatedToss ? 0 : lift, baseRot = rotatedToss ? 90 : 0;
     var anim = null;
     try {
       anim = el.animate([
-        { transform: 'translate(' + startX + 'px,' + startY + 'px) rotate(0deg) scale(1)', opacity: 1, offset: 0 },
-        { transform: 'translate(' + (startX + dx * .48) + 'px,' + (startY + dy * .42 - lift) + 'px) rotate(120deg) scale(.92)', opacity: 1, offset: .42 },
-        { transform: 'translate(' + (startX + dx * .86) + 'px,' + (startY + dy * .82 - lift * .22) + 'px) rotate(275deg) scale(.48)', opacity: 1, offset: .78 },
-        { transform: 'translate(' + endX + 'px,' + endY + 'px) rotate(345deg) scale(.16)', opacity: .86, offset: 1 }
+        { transform: 'translate(' + startX + 'px,' + startY + 'px) rotate(' + baseRot + 'deg) scale(1)', opacity: 1, offset: 0 },
+        { transform: 'translate(' + (startX + dx * .48 + lx) + 'px,' + (startY + dy * .42 - ly) + 'px) rotate(' + (baseRot + 120) + 'deg) scale(.92)', opacity: 1, offset: .42 },
+        { transform: 'translate(' + (startX + dx * .86 + lx * .58) + 'px,' + (startY + dy * .82 - ly * .58) + 'px) rotate(' + (baseRot + 275) + 'deg) scale(.48)', opacity: 1, offset: .78 },
+        { transform: 'translate(' + endX + 'px,' + endY + 'px) rotate(' + (baseRot + 345) + 'deg) scale(.16)', opacity: .86, offset: 1 }
       ], { duration: 920, easing: 'cubic-bezier(.3,.05,.45,.95)', fill: 'forwards' });
     } catch (e) {}
     var finishToss = function () {
@@ -1380,6 +1402,7 @@
   }
   function pcPoint(clientX, clientY) {
     var r = pcSvg.getBoundingClientRect();
+    if (document.body.classList.contains('is-portrait-board')) return { x: (clientY - r.top) / r.height * PC_W, y: (r.right - clientX) / r.width * PC_H };
     return { x: (clientX - r.left) * PC_W / r.width, y: (clientY - r.top) * PC_H / r.height };
   }
   var pcDrag = null;

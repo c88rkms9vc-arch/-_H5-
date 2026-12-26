@@ -659,6 +659,9 @@ body.is-mobile-landscape .artboard{border-radius:0;box-shadow:0 10px 34px rgba(0
   body.is-mobile-landscape .story-fab{padding:9px 14px 9px 9px;}
   body.is-mobile-landscape .mini-guide button{min-height:35px;}
 }
+
+/* v24 · 手机竖屏CSS旋转90°后，拖拽中的body直属ghost也跟随画板朝向 */
+body.is-portrait-board .pc-drag-ghost{transform:translate(-50%,-50%) rotate(86deg);}
 @media (pointer:coarse){
   .pc-handle rect,.sc-handle rect{transform:scale(1.75);transform-box:fill-box;transform-origin:center;}
   .pc-rotate-handle circle,.sc-rotate-handle circle{transform:scale(1.42);transform-box:fill-box;transform-origin:center;}

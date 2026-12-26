@@ -484,7 +484,7 @@
     });
     zooDeck.addEventListener('pointerup', function (e) {
       if (!zooSwipe || zooSwipe.id !== e.pointerId) return;
-      var dx = e.clientX - zooSwipe.x, dy = e.clientY - zooSwipe.y;
+      var dz = artDelta(e.clientX - zooSwipe.x, e.clientY - zooSwipe.y), dx = dz.x, dy = dz.y;
       zooSwipe = null;
       if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         zooSwipedAt = Date.now();
@@ -597,7 +597,7 @@
     });
     shihuDeck.addEventListener('pointerup', function (e) {
       if (!shihuSwipe || shihuSwipe.id !== e.pointerId) return;
-      var dx = e.clientX - shihuSwipe.x, dy = e.clientY - shihuSwipe.y;
+      var dz = artDelta(e.clientX - shihuSwipe.x, e.clientY - shihuSwipe.y), dx = dz.x, dy = dz.y;
       shihuSwipe = null;
       if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         shihuSwipedAt = Date.now();
@@ -620,13 +620,13 @@
   // ---------- 画板缩放 ----------
   function fitStage() {
     var vw = window.innerWidth, vh = window.innerHeight;
-    // v20 手机竖屏不再显示旋转提示，直接用等比缩小、垂直居中的横版地图画板
+    // v24 手机竖屏：用 CSS 将整块 16:9 地图画板顺时针旋转90°，在竖屏视口里模拟横屏（无需开系统旋转）
     var portraitBoard = vw <= 620 && vh > vw * 1.05;
     var mobileLandscape = vw <= 960 && vw > vh && vh < 620;
     document.body.classList.toggle('is-mobile-landscape', mobileLandscape);
     document.body.classList.toggle('is-portrait-board', portraitBoard);
     document.body.classList.remove('show-gate');
-    var vp = document.getElementById('viewport'), stg = document.getElementById('stage'), s, ox, oy;
+    var vp = document.getElementById('viewport'), stg = document.getElementById('stage'), s, ox, oy, rotated = false;
     if (mobileLandscape) {
       s = vw / BOX_W; ox = 0; oy = 0;
       if (stg) { stg.style.width = '100%'; stg.style.height = Math.ceil(BOX_H * s) + 'px'; stg.style.bottom = 'auto'; }
@@ -634,16 +634,28 @@
     } else {
       if (stg) { stg.style.width = ''; stg.style.height = ''; stg.style.bottom = ''; }
       if (vp) vp.classList.remove('is-mobile-scroll');
-      s = Math.min(vw / BOX_W, vh / BOX_H);
-      ox = (vw - BOX_W * s) / 2; oy = (vh - BOX_H * s) / 2;
+      if (portraitBoard) {
+        // 旋转后视觉宽高为BOX_H×s与BOX_W×s，取完整放入竖屏的等比缩放，再移回视口中心
+        s = Math.min(vw / BOX_H, vh / BOX_W); rotated = true;
+        ox = vw / 2 + BOX_H * s / 2; oy = vh / 2 - BOX_W * s / 2;
+      } else {
+        s = Math.min(vw / BOX_W, vh / BOX_H);
+        ox = (vw - BOX_W * s) / 2; oy = (vh - BOX_H * s) / 2;
+      }
     }
     fitScale = s;
-    artboard.style.transform = 'translate(' + ox.toFixed(2) + 'px,' + oy.toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
+    artboard.style.transform = 'translate(' + ox.toFixed(2) + 'px,' + oy.toFixed(2) + 'px) ' + (rotated ? 'rotate(90deg) ' : '') + 'scale(' + s.toFixed(4) + ')';
   }
   function artPoint(clientX, clientY) {
     var r = artboard.getBoundingClientRect();
-    var s = r.width / BOX_W;
+    var s = fitScale || 1;
+    if (document.body.classList.contains('is-portrait-board')) return { x: (clientY - r.top) / s, y: (r.right - clientX) / s };
     return { x: (clientX - r.left) / s, y: (clientY - r.top) / s };
+  }
+  // 屏幕位移 → 画板逻辑位移；CSS rotate(90deg)使两轴互换且一轴取反
+  function artDelta(dx, dy) {
+    if (document.body.classList.contains('is-portrait-board')) return { x: dy / fitScale, y: -dx / fitScale };
+    return { x: dx / fitScale, y: dy / fitScale };
   }
 
   // ---------- 地图镜头 ----------
@@ -724,15 +736,14 @@
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     mapWorld.classList.remove('is-anim');
     if (pointers.size === 1) {
-      panStart = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y };
+      var pp = artPoint(e.clientX, e.clientY);
+      panStart = { px: pp.x, py: pp.y, cx: cam.x, cy: cam.y };
       mapViewport.classList.add('is-grabbing');
     } else if (pointers.size === 2) {
       mapDragMoved = true;
       var pts = Array.from(pointers.values());
-      var r = artboard.getBoundingClientRect();
-      var f = r.width / BOX_W;
-      var ax = (pts[0].x + pts[1].x) / 2 - r.left, ay = (pts[0].y + pts[1].y) / 2 - r.top;
-      ax /= f; ay /= f;
+      var am = artPoint((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
+      var ax = am.x, ay = am.y;
       pinchStart = { d: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), s: cam.s, ax: ax, ay: ay,
         wx: (ax - cam.x) / cam.s, wy: (ay - cam.y) / cam.s };
       panStart = null;
@@ -752,11 +763,10 @@
       return;
     }
     if (panStart) {
-      var r = artboard.getBoundingClientRect();
-      var f = r.width / BOX_W;
-      if (Math.hypot(e.clientX - panStart.x, e.clientY - panStart.y) > 5) mapDragMoved = true;
-      cam.x = panStart.cx + (e.clientX - panStart.x) / f;
-      cam.y = panStart.cy + (e.clientY - panStart.y) / f;
+      var pnow = artPoint(e.clientX, e.clientY);
+      if (Math.hypot(pnow.x - panStart.px, pnow.y - panStart.py) > 5) mapDragMoved = true;
+      cam.x = panStart.cx + (pnow.x - panStart.px);
+      cam.y = panStart.cy + (pnow.y - panStart.py);
       clampCam(); applyCam(false);
     }
   }
@@ -766,7 +776,8 @@
     if (pointers.size < 2) pinchStart = null;
     if (pointers.size === 1) {
       var p = Array.from(pointers.values())[0];
-      panStart = { x: p.x, y: p.y, cx: cam.x, cy: cam.y };
+      var prep = artPoint(p.x, p.y);
+      panStart = { px: prep.x, py: prep.y, cx: cam.x, cy: cam.y };
     } else if (pointers.size === 0) {
       mapViewport.classList.remove('is-grabbing'); panStart = null;
     }
@@ -940,12 +951,12 @@
       state.storyLoaded = true;
       state.storyPage = page;
       state.storyReady = false;
-      storyFrame.src = 'story.html?v=23.0#' + page;
+      storyFrame.src = 'story.html?v=24.0#' + page;
     } else if (state.storyPage !== page) {
       // 同一 iframe 文档只改 hash：由 story 内部的 hashchange → jumpToPage 切换章节，
       // 不会触发新的 load 事件，所以保持 storyReady = true，避免多等兜底计时。
       state.storyPage = page;
-      storyFrame.src = 'story.html?v=23.0#' + page;
+      storyFrame.src = 'story.html?v=24.0#' + page;
     }
     if (reduceMotion) { revealStory(); return; }
     state.transitioning = true;
