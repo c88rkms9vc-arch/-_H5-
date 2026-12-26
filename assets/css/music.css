@@ -1,0 +1,21 @@
+/* 翠微有信 v21 · 左上角背景音乐开关（手账/地图共用） */
+.bgm-toggle{position:relative;flex:0 0 42px;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;border:2.5px solid var(--ink);border-radius:50%;background:var(--paper);color:var(--ink);box-shadow:3px 4px 0 rgba(16,43,54,.17);transition:transform .18s cubic-bezier(.2,.8,.3,1.2),background .22s,box-shadow .18s;z-index:2;}
+.bgm-toggle:hover{transform:translateY(-2px) rotate(-4deg);background:#FFF0C9;box-shadow:4px 6px 0 rgba(16,43,54,.16);}
+.bgm-toggle:active{transform:translateY(1px);box-shadow:1px 2px 0 rgba(16,43,54,.17);}
+.bgm-toggle.is-dormant,.bgm-toggle.is-dormant:hover,.bgm-toggle.is-dormant:active{transform:none;background:#EEE5D1;color:#758589;box-shadow:2px 2px 0 rgba(16,43,54,.10);cursor:default;opacity:.78;}
+.bgm-toggle.is-dormant svg{animation:none;}
+.bgm-toggle svg{display:block;width:29px;height:29px;overflow:visible;transition:transform .35s cubic-bezier(.2,.8,.3,1.2);}
+.bgm-toggle.is-playing{background:linear-gradient(155deg,#F9D783 0%,#EDAE45 100%);box-shadow:3px 4px 0 rgba(16,43,54,.2),inset 0 1px 0 rgba(255,255,255,.65);}
+.bgm-toggle.is-playing svg{animation:bgmNoteBob 2.8s ease-in-out infinite;}
+.bgm-toggle .bgm-waves{opacity:0;transform-box:fill-box;transform-origin:left center;transition:opacity .2s;}
+.bgm-toggle.is-playing .bgm-waves{opacity:1;animation:bgmWave 1.75s ease-in-out infinite alternate;}
+.bgm-toggle .bgm-slash{transition:opacity .18s,transform .22s;transform-box:fill-box;transform-origin:center;}
+.bgm-toggle.is-playing .bgm-slash{opacity:0;transform:rotate(35deg) scale(.7);}
+.bgm-toggle.is-waiting::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed rgba(166,60,49,.65);animation:bgmWaiting 1.8s ease-in-out infinite;}
+.map-left,.brand-group{display:flex;align-items:center;gap:8px;min-width:0;}
+@keyframes bgmNoteBob{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-2px) rotate(3deg);}}
+@keyframes bgmWave{from{transform:scaleX(.8);opacity:.6;}to{transform:scaleX(1.06);opacity:1;}}
+@keyframes bgmWaiting{0%,100%{transform:scale(.97);opacity:.35;}50%{transform:scale(1.04);opacity:.8;}}
+@media (prefers-reduced-motion:reduce){
+  .bgm-toggle.is-playing svg,.bgm-toggle.is-playing .bgm-waves,.bgm-toggle.is-waiting::after{animation:none;}
+}

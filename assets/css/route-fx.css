@@ -1,0 +1,80 @@
+/* 翠微有信 v22 · 去往三个界面的三种非线性动态过场（route-fx.js 启用） */
+.route-fx{position:absolute;inset:0;z-index:260;display:none;overflow:hidden;pointer-events:none;}
+.route-fx.is-out,.route-fx.is-in{display:block;pointer-events:auto;}
+.rt-scene{position:absolute;inset:0;display:none;overflow:hidden;}
+.route-map .rt-scene-map,.route-book .rt-scene-book,.route-home .rt-scene-home{display:block;}
+
+/* ---------- 去校园地图：地图罗盘圆窗 ---------- */
+.rt-scene-map{background:radial-gradient(circle at 52% 48%,#FFFDF0 0 15%,#F5E9BD 39%,#CBE6D3 63%,#85C3B4 100%);color:var(--ink);clip-path:circle(0% at 50% 52%);}
+.rt-scene-map::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(16,43,54,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(16,43,54,.09) 1px,transparent 1px),radial-gradient(rgba(16,43,54,.18) 1.7px,transparent 1.9px);background-size:78px 78px,78px 78px,39px 39px;background-position:center;opacity:.8;}
+.rt-scene-map::after{content:"";position:absolute;left:50%;top:50%;width:720px;height:720px;border-radius:50%;border:3px dashed rgba(16,43,54,.27);transform:translate(-50%,-50%);box-shadow:0 0 0 52px rgba(255,251,241,.23),0 0 0 54px rgba(16,43,54,.13),0 0 0 138px rgba(255,251,241,.15),0 0 0 140px rgba(16,43,54,.10);}
+.rt-map-route{position:absolute;inset:0;width:100%;height:100%;}
+.rt-map-pin{position:absolute;left:50%;top:43%;width:190px;margin-left:-95px;text-align:center;color:var(--ink);}
+.rt-map-pin svg{display:block;width:116px;height:146px;margin:0 auto;filter:drop-shadow(6px 8px 0 rgba(16,43,54,.22));}
+.rt-map-pin span{display:inline-block;margin-top:14px;background:var(--ink);color:var(--cream);border:2px solid var(--cream);border-radius:99px;padding:7px 17px;font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.08em;white-space:nowrap;box-shadow:3px 4px 0 rgba(16,43,54,.18);}
+.rt-map-caption{position:absolute;left:0;right:0;bottom:54px;text-align:center;color:var(--ink);}
+.rt-map-caption small{display:block;font-family:var(--sans);font-size:12px;letter-spacing:.2em;font-weight:700;color:#36645E;}
+.rt-map-caption b{display:block;margin-top:6px;font-family:var(--serif);font-size:28px;letter-spacing:.09em;}
+.route-map.is-out .rt-scene-map{animation:rtMapCover .64s cubic-bezier(.65,0,.35,1) both;}
+.route-map.is-out .rt-map-pin{animation:rtPinDrop .64s cubic-bezier(.32,0,.22,1.18) both;}
+.route-map.is-in .rt-scene-map{animation:rtMapReveal .70s cubic-bezier(.65,0,.35,1) both;}
+@keyframes rtMapCover{0%{clip-path:circle(0% at 50% 52%);}62%{clip-path:circle(118% at 50% 52%);}100%{clip-path:circle(150% at 50% 52%);}}
+@keyframes rtMapReveal{0%{clip-path:circle(150% at 50% 52%);opacity:1;}62%{clip-path:circle(56% at 50% 52%);opacity:1;}88%{opacity:1;}100%{clip-path:circle(0% at 50% 52%);opacity:0;}}
+@keyframes rtPinDrop{0%{transform:translateY(-70px) scale(.6);opacity:0;}58%{transform:translateY(6px) scale(1.05);opacity:1;}100%{transform:none;opacity:1;}}
+
+/* ---------- 去文化手账：一张纸页翻卷 ---------- */
+.rt-scene-book{background:transparent;perspective:1600px;}
+.rt-book-stage{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,#FFF4D4 0%,#F6D996 45%,#E7A651 100%);color:#4B241A;text-align:center;display:flex;align-items:center;justify-content:center;opacity:0;}
+.rt-book-stage::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(87,46,22,.16) 1.5px,transparent 1.8px) 0 0/32px 32px;opacity:.48;}
+.rt-book-rings{position:absolute;left:50%;top:50%;width:600px;height:600px;margin:-300px 0 0 -300px;border-radius:50%;border:3px dashed rgba(97,54,24,.32);box-shadow:0 0 0 50px rgba(255,248,223,.25),0 0 0 52px rgba(97,54,24,.12),0 0 0 130px rgba(255,248,223,.17),0 0 0 132px rgba(97,54,24,.09);}
+.rt-book-title{position:relative;z-index:2;}
+.rt-book-title small{display:block;font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.24em;color:#8A3D2A;}
+.rt-book-title b{display:block;font-family:var(--serif);font-size:96px;line-height:1.2;letter-spacing:.13em;margin-top:12px;color:#4B241A;text-shadow:4px 5px 0 rgba(255,249,224,.58);}
+.rt-book-title em{display:block;font-style:normal;font-family:var(--serif);font-size:22px;font-weight:700;letter-spacing:.16em;margin-top:12px;color:#81412C;}
+.rt-page-sweep{position:absolute;left:-8%;top:-12%;width:116%;height:124%;z-index:4;border-radius:0 52% 52% 0 / 0 86% 86% 0;background:linear-gradient(100deg,#FFF9E8 0%,#FBEFD0 46%,#F0D59B 82%,#D7B36B 100%);box-shadow:24px 0 36px rgba(73,35,20,.23),inset -14px 0 24px rgba(139,82,34,.12);overflow:hidden;transform:translateX(112%) rotate(1.1deg);will-change:transform;}
+.rt-page-lines{position:absolute;inset:15% 17% 14% 17%;background:repeating-linear-gradient(180deg,rgba(166,60,49,.20) 0 2px,transparent 2px 47px);opacity:.8;}
+.rt-page-corner{position:absolute;right:9%;bottom:8%;width:250px;height:250px;border-radius:50%;border:2px dashed rgba(166,60,49,.35);box-shadow:0 0 0 22px rgba(232,163,61,.13),0 0 0 24px rgba(166,60,49,.18);}
+.rt-page-lines::before{content:"翠微有信";position:absolute;left:10%;top:20%;font-family:var(--serif);font-size:108px;font-weight:700;letter-spacing:.1em;color:rgba(16,43,54,.075);white-space:nowrap;}
+.rt-page-lines::after{content:"LETTERS FROM CUIHUI LAKE";position:absolute;left:11%;top:40%;font-family:var(--sans);font-size:15px;font-weight:700;letter-spacing:.24em;color:rgba(166,60,49,.24);white-space:nowrap;}
+.route-book.is-out .rt-book-stage{animation:rtBookStageIn .68s cubic-bezier(.4,0,.2,1) both;}
+.route-book.is-out .rt-page-sweep{animation:rtPageSweepIn .68s cubic-bezier(.65,0,.35,1) both;}
+.route-book.is-in .rt-book-stage{animation:rtBookStageOut .72s cubic-bezier(.4,0,.2,1) both;}
+.route-book.is-in .rt-page-sweep{animation:rtPageSweepOut .72s cubic-bezier(.65,0,.35,1) both;}
+@keyframes rtBookStageIn{0%{opacity:0;}42%{opacity:0;}80%,100%{opacity:1;}}
+@keyframes rtBookStageOut{0%,48%{opacity:1;}100%{opacity:0;}}
+@keyframes rtPageSweepIn{0%{transform:translateX(112%) rotate(1.1deg);}72%{transform:translateX(3%) rotate(.15deg);}88%{transform:translateX(-1.8%) rotate(-.25deg);}100%{transform:translateX(0) rotate(0deg);}}
+@keyframes rtPageSweepOut{0%{transform:translateX(0) rotate(0deg);}16%{transform:translateX(-1.4%) rotate(.15deg);}75%{transform:translateX(58%) rotate(-1.2deg);}100%{transform:translateX(112%) rotate(1.5deg);}}
+
+/* ---------- 去首页：归信 · 信封四翼合拢 / 展开 + 火漆印 ---------- */
+.rt-scene-home{background:transparent;overflow:hidden;isolation:isolate;}
+.rt-home-flap{position:absolute;display:block;will-change:transform;backface-visibility:hidden;}
+.rt-flap-top{left:-2%;top:-2%;width:104%;height:56%;z-index:4;clip-path:polygon(0 0,100% 0,50% 100%);background:linear-gradient(180deg,#FFF9E8 0%,#FBE8B4 58%,#EDBD67 100%);transform-origin:50% 0;}
+.rt-flap-bottom{left:-2%;bottom:-2%;width:104%;height:56%;z-index:3;clip-path:polygon(0 100%,100% 100%,50% 0);background:linear-gradient(0deg,#E9B25A 0%,#F8D88E 55%,#FFF0C1 100%);transform-origin:50% 100%;}
+.rt-flap-left{left:-2%;top:-2%;width:56%;height:104%;z-index:2;clip-path:polygon(0 0,0 100%,100% 50%);background:linear-gradient(90deg,#FDE9B2 0%,#F4C874 62%,#E6AF59 100%);transform-origin:0 50%;}
+.rt-flap-right{right:-2%;top:-2%;width:56%;height:104%;z-index:5;clip-path:polygon(100% 0,100% 100%,0 50%);background:linear-gradient(270deg,#FBE2A4 0%,#F1C572 60%,#E0A653 100%);transform-origin:100% 50%;}
+.rt-flap-top::after,.rt-flap-bottom::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(122deg,transparent 0 32px,rgba(255,255,255,.18) 33px 35px,transparent 36px 68px);}
+.rt-flap-left::after,.rt-flap-right::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(34deg,transparent 0 28px,rgba(126,81,30,.045) 29px 31px,transparent 32px 58px);}
+.rt-home-seal{position:absolute;left:50%;top:50%;width:176px;height:176px;margin:-88px 0 0 -88px;z-index:8;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FFF3D0;background:radial-gradient(circle at 36% 30%,#EE9481 0 7%,#BC4A3B 38%,#8C2B26 100%);border:5px solid #722222;box-shadow:0 0 0 5px #F7E4B4,0 0 0 8px #102B36,7px 9px 0 rgba(16,43,54,.24),inset 0 0 0 2px rgba(255,244,212,.25),inset 0 0 0 9px rgba(255,244,212,.11);opacity:0;transform:scale(.1) rotate(-25deg);}
+.rt-home-seal::before{content:"";position:absolute;inset:12px;border-radius:50%;border:2px dashed rgba(255,239,196,.58);}
+.rt-home-seal b{position:relative;font-family:var(--serif);font-size:74px;line-height:1;letter-spacing:.02em;text-shadow:2px 2px 0 rgba(77,20,18,.5);}
+.rt-home-seal small{position:relative;font-family:var(--sans);font-size:8px;letter-spacing:.19em;font-weight:700;margin-top:4px;color:#FFE3A7;}
+.route-home.is-out .rt-flap-top{animation:rtFlapTopIn .64s cubic-bezier(.65,0,.35,1) both;}
+.route-home.is-out .rt-flap-bottom{animation:rtFlapBottomIn .64s cubic-bezier(.65,0,.35,1) .025s both;}
+.route-home.is-out .rt-flap-left{animation:rtFlapLeftIn .64s cubic-bezier(.65,0,.35,1) .045s both;}
+.route-home.is-out .rt-flap-right{animation:rtFlapRightIn .64s cubic-bezier(.65,0,.35,1) .065s both;}
+.route-home.is-out .rt-home-seal{animation:rtHomeSealIn .32s cubic-bezier(.2,1.35,.35,1) .35s both;}
+.route-home.is-in .rt-flap-top{animation:rtFlapTopOut .64s cubic-bezier(.62,0,.32,1) both;}
+.route-home.is-in .rt-flap-bottom{animation:rtFlapBottomOut .64s cubic-bezier(.62,0,.32,1) .035s both;}
+.route-home.is-in .rt-flap-left{animation:rtFlapLeftOut .64s cubic-bezier(.62,0,.32,1) .07s both;}
+.route-home.is-in .rt-flap-right{animation:rtFlapRightOut .64s cubic-bezier(.62,0,.32,1) .105s both;}
+.route-home.is-in .rt-home-seal{animation:rtHomeSealOut .28s ease-in both;}
+@keyframes rtFlapTopIn{0%{transform:translateY(-106%) rotate(-3deg);opacity:.72;}72%{transform:translateY(2.2%) rotate(.45deg);opacity:1;}100%{transform:none;opacity:1;}}
+@keyframes rtFlapBottomIn{0%{transform:translateY(106%) rotate(2.4deg);opacity:.72;}72%{transform:translateY(-2.2%) rotate(-.35deg);opacity:1;}100%{transform:none;opacity:1;}}
+@keyframes rtFlapLeftIn{0%{transform:translateX(-106%) rotate(-2.2deg);opacity:.78;}72%{transform:translateX(1.8%) rotate(.35deg);opacity:1;}100%{transform:none;opacity:1;}}
+@keyframes rtFlapRightIn{0%{transform:translateX(106%) rotate(2.2deg);opacity:.78;}72%{transform:translateX(-1.8%) rotate(-.35deg);opacity:1;}100%{transform:none;opacity:1;}}
+@keyframes rtFlapTopOut{0%{transform:none;}15%{transform:translateY(1.8%) rotate(.25deg);}100%{transform:translateY(-106%) rotate(-3deg);opacity:.9;}}
+@keyframes rtFlapBottomOut{0%{transform:none;}15%{transform:translateY(-1.8%) rotate(-.25deg);}100%{transform:translateY(106%) rotate(2.4deg);opacity:.9;}}
+@keyframes rtFlapLeftOut{0%{transform:none;}15%{transform:translateX(1.6%) rotate(.2deg);}100%{transform:translateX(-106%) rotate(-2.2deg);opacity:.9;}}
+@keyframes rtFlapRightOut{0%{transform:none;}15%{transform:translateX(-1.6%) rotate(-.2deg);}100%{transform:translateX(106%) rotate(2.2deg);opacity:.9;}}
+@keyframes rtHomeSealIn{0%{opacity:0;transform:scale(.08) rotate(-28deg);}72%{opacity:1;transform:scale(1.1) rotate(5deg);}100%{opacity:1;transform:scale(1) rotate(0deg);}}
+@keyframes rtHomeSealOut{0%{opacity:1;transform:scale(1) rotate(0deg);}35%{opacity:1;transform:scale(1.09) rotate(-5deg);}100%{opacity:0;transform:scale(.22) rotate(26deg);}}

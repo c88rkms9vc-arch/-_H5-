@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -11,7 +11,9 @@
 <meta name="description" content="《翠微有信》横版校园地图导览：以校园示意地图为主界面，介绍苏州城市学院的校园风景、学校文化建设，以及石湖、上方山等周边环境与交通。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/css/map.css?v=18.1">
+<link rel="stylesheet" href="assets/css/map.css?v=23.0">
+<link rel="stylesheet" href="assets/css/route-fx.css?v=23.0">
+<link rel="stylesheet" href="assets/css/music.css?v=23.0">
 </head>
 <body class="map-doc">
 <div class="viewport" id="viewport">
@@ -20,6 +22,17 @@
 
       <!-- ============ 校园地图导览 ============ -->
       <section class="map-view is-active" id="mapView" aria-label="校园地图导览">
+        <!-- v21 · 地图画框之外的轻动态天空：云、太阳光晕、飞鸟与风叶；都在地图图片后面，仅作氛围不拦截操作 -->
+        <div class="map-atmosphere" aria-hidden="true">
+          <div class="map-sky-rays"></div><div class="map-sky-sun"></div>
+          <svg class="sky-cloud cloud-1" viewBox="0 0 190 92"><path d="M29 78C8 78 4 48 30 44C34 17 69 13 85 34C105 7 148 21 147 49C170 44 185 65 171 78Z" fill="#FFFDF5" stroke="#102B36" stroke-width="3.2" stroke-linejoin="round"/><path d="M37 68C55 61 65 64 79 68M106 63C121 58 134 62 146 67" fill="none" stroke="#8FC4B3" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>
+          <svg class="sky-cloud cloud-2" viewBox="0 0 190 92"><path d="M29 78C8 78 4 48 30 44C34 17 69 13 85 34C105 7 148 21 147 49C170 44 185 65 171 78Z" fill="#FFF9E8" stroke="#102B36" stroke-width="3" stroke-linejoin="round"/><path d="M44 66C57 61 69 64 79 68M110 61C123 57 137 61 146 66" fill="none" stroke="#E8B86B" stroke-width="3" stroke-linecap="round" opacity=".85"/></svg>
+          <svg class="sky-cloud cloud-3" viewBox="0 0 190 92"><path d="M29 78C8 78 4 48 30 44C34 17 69 13 85 34C105 7 148 21 147 49C170 44 185 65 171 78Z" fill="#FFFDF5" stroke="#102B36" stroke-width="3.2" stroke-linejoin="round"/><path d="M44 67C60 62 69 64 81 68M111 62C125 58 136 62 146 66" fill="none" stroke="#8FC4B3" stroke-width="3" stroke-linecap="round" opacity=".78"/></svg>
+          <svg class="sky-cloud cloud-4" viewBox="0 0 190 92"><path d="M29 78C8 78 4 48 30 44C34 17 69 13 85 34C105 7 148 21 147 49C170 44 185 65 171 78Z" fill="#FFF8DD" stroke="#102B36" stroke-width="3" stroke-linejoin="round"/></svg>
+          <svg class="sky-bird bird-1" viewBox="0 0 64 30"><path d="M3 18Q17 3 32 17Q46 4 61 16" fill="none" stroke="#102B36" stroke-width="3.4" stroke-linecap="round"/></svg>
+          <svg class="sky-bird bird-2" viewBox="0 0 64 30"><path d="M3 18Q17 3 32 17Q46 4 61 16" fill="none" stroke="#396777" stroke-width="3.4" stroke-linecap="round"/></svg>
+          <i class="map-leaf leaf-1"></i><i class="map-leaf leaf-2"></i><i class="map-leaf leaf-3"></i><i class="map-leaf leaf-4"></i><i class="map-leaf leaf-5"></i><i class="map-leaf leaf-6"></i>
+        </div>
         <div class="map-viewport" id="mapViewport">
           <div class="map-world" id="mapWorld">
             <img class="map-img" id="mapImg" src="assets/img/campus-assets/campus-map-v5.jpg" alt="苏州城市学院校园手绘导览地图" draggable="false">
@@ -233,15 +246,25 @@
 
       <!-- ============ 顶部栏 ============ -->
       <header class="map-topbar">
-        <div class="m-brand">
-          <span class="m-seal">翠</span>
-          <div class="m-brand-text"><b>翠微有信 · 城院地图导览</b><small>SUZHOU CITY UNIVERSITY · CAMPUS &amp; NEIGHBOURHOOD GUIDE</small></div>
+        <div class="map-left">
+          <button class="bgm-toggle" id="bgmToggle" type="button" aria-label="背景音乐开关" aria-pressed="false" title="背景音乐"><svg viewBox="0 0 36 36" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 25V10l13-3v14"/><circle cx="10.5" cy="25" r="4.2" fill="currentColor" stroke="none"/><circle cx="23.5" cy="21" r="4.2" fill="currentColor" stroke="none"/></g><g class="bgm-waves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M29 10q4 4 0 8"/><path d="M32 6q7 8 0 16"/></g><path class="bgm-slash" d="M6 6L30 30" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></button>
+          <a class="m-brand" id="mapHomeBtn" href="index.html" aria-label="回到翠微有信初始首页" title="回到翠微有信首页">
+            <span class="m-seal">翠</span>
+            <div class="m-brand-text"><b>翠微有信 · 城院地图导览</b><small>SUZHOU CITY UNIVERSITY · CAMPUS &amp; NEIGHBOURHOOD GUIDE</small></div>
+          </a>
         </div>
         <div class="mode-switch" role="tablist" aria-label="导览模式">
           <button class="mode-btn is-active" type="button" data-mode="campus" role="tab" aria-selected="true">校园导览</button>
           <button class="mode-btn" type="button" data-mode="around" role="tab" aria-selected="false">周边环境</button>
         </div>
-        <div class="m-top-right"><span class="m-pill">苏州 · 吴中 · 吴中大道 1188 号</span></div>
+        <div class="m-top-right">
+          <span class="m-pill">苏州 · 吴中 · 吴中大道 1188 号</span>
+          <button class="page-jump map-to-story" id="openStory" type="button" aria-label="打开文化手账" aria-haspopup="dialog">
+            <span class="page-jump-icon" aria-hidden="true"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><g stroke="#102B36" stroke-width="2.8" stroke-linejoin="round"><rect x="8" y="16" width="35" height="42" rx="5" fill="#67B4A4" transform="rotate(-13 26 37)"/><rect x="15" y="17" width="35" height="42" rx="5" fill="#F4CA6E" transform="rotate(9 32 38)"/><rect x="15" y="10" width="36" height="44" rx="5" fill="#FFF9EA"/></g><circle cx="42" cy="20" r="4.2" fill="#E8A33D"/><path d="M22 22 H33 M22 28 H38" stroke="#102B36" stroke-width="2.4" stroke-linecap="round"/><path d="M23 37 Q29 30 34 36 Q39 33 43 37" fill="none" stroke="#2B8C7F" stroke-width="2.4" stroke-linecap="round"/><rect x="23" y="42" width="20" height="4.5" rx="2.2" fill="#D95545"/></svg></span>
+            <span class="page-jump-copy"><b>打开文化手账</b><small>CULTURE HANDBOOK</small></span>
+            <span class="page-jump-arrow" aria-hidden="true">↗</span>
+          </button>
+        </div>
       </header>
 
       <!-- ============ 左下角：地图控制 + 文化手账快捷入口 ============ -->
@@ -250,23 +273,7 @@
         <button type="button" data-act="out" aria-label="缩小地图">－</button>
         <button type="button" data-act="reset" aria-label="重置地图视图" title="重置地图视图">⤢</button>
       </div>
-      <aside class="mini-guide" id="miniGuide" aria-label="文化手账入口">
-        <div class="mg-title"><span class="mg-kicker">CULTURE STICKER BOOK</span><b id="mgTitle">城院地图导览</b></div>
-        <div class="mg-links">
-          <button type="button" data-story-page="scenery">校园风景</button>
-          <button type="button" data-story-page="windows">四时窗景</button>
-          <button type="button" data-story-page="culture">文化建设</button>
-          <button type="button" data-story-page="postcard">贴纸明信片</button>
-        </div>
-      </aside>
-      <p class="map-hint" id="mapHint">悬停 / 点按标记：左侧看实拍 × 贴纸 · 拖动 / 滚轮缩放 · 点位为示意</p>
-
-      <!-- ============ 右下角：打开文化手账（贴纸 H5） ============ -->
-      <button class="story-fab" id="openStory" type="button" aria-label="打开文化手账贴纸 H5">
-        <span class="fab-art fab-art-book" aria-hidden="true"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><g stroke="#102B36" stroke-width="2.8" stroke-linejoin="round"><rect x="8" y="16" width="35" height="42" rx="5" fill="#67B4A4" transform="rotate(-13 26 37)"/><rect x="15" y="17" width="35" height="42" rx="5" fill="#F4CA6E" transform="rotate(9 32 38)"/><rect x="15" y="10" width="36" height="44" rx="5" fill="#FFF9EA"/></g><circle cx="42" cy="20" r="4.2" fill="#E8A33D"/><path d="M22 22 H33 M22 28 H38" stroke="#102B36" stroke-width="2.4" stroke-linecap="round"/><path d="M23 37 Q29 30 34 36 Q39 33 43 37" fill="none" stroke="#2B8C7F" stroke-width="2.4" stroke-linecap="round"/><rect x="23" y="42" width="20" height="4.5" rx="2.2" fill="#D95545"/></svg></span>
-        <span class="fab-text"><b>打开文化手账</b><small>几何卡纸堆 · 可收集手账</small></span>
-        <span class="fab-arrow" aria-hidden="true">↗</span>
-      </button>
+      <p class="map-hint" id="mapHint">点标记看导览 · 拖动 / 滚轮缩放</p>
 
       <!-- ============ 地点信息面板 ============ -->
       <aside class="info-panel" id="infoPanel" aria-live="polite" hidden></aside>
@@ -278,23 +285,28 @@
 
       <!-- ============ 地图 ↔ 文化手账：五色竖条擦除转场（沿用 story.html 的 .wipe） ============ -->
       <div class="map-wipe" id="mapWipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+      <!-- v19 · 地图首次进入的操作提示 -->
+      <div class="map-tour-layer" id="mapTour" hidden>
+        <section class="map-tour-card" role="dialog" aria-modal="true" aria-labelledby="mapTourTitle">
+          <button class="map-tour-close" id="mapTourClose" type="button" aria-label="关闭操作引导">×</button>
+          <div class="map-tour-head"><span class="map-tour-badge">首次导览 · 操作引导</span><span>MAP GUIDE</span></div>
+          <h2 id="mapTourTitle">先逛逛这座校园</h2>
+          <ol class="map-tour-steps">
+            <li>拖动地图，滚轮或双指缩放；轻点标记看导览。</li>
+            <li>顶部切换「校园导览 / 周边环境」，点中心校园图形可返回。</li>
+            <li>点右上角橙色「打开文化手账」进入手账；手账右上角可回来。</li>
+          </ol>
+          <div class="map-tour-foot"><span>只在你第一次打开地图时出现</span><button class="map-tour-go" id="mapTourGo" type="button">知道了，开始逛校园 →</button></div>
+        </section>
+      </div>
     </div>
   </div>
 
-  <!-- 竖屏提示 -->
-  <div class="rotate-gate" id="rotateGate" aria-label="横屏提示">
-    <div class="gate-card">
-      <div class="gate-art" aria-hidden="true">
-        <span class="gate-phone"></span><span class="gate-arrow">↻</span>
-      </div>
-      <p class="gate-kicker">CUIHUI YOUXIN · 地图导览</p>
-      <h2>请横屏观看</h2>
-      <p>手机请把屏幕横过来：地图可单指拖动、双指缩放；所有点位、贴纸和卡片都只要轻点就能打开。</p>
-      <button class="gate-btn" id="gateContinue" type="button">仍要竖屏预览</button>
-    </div>
-  </div>
 </div>
-<script src="assets/js/sfx.js?v=18.1"></script>
-<script src="assets/js/map.js?v=18.1"></script>
+<script src="assets/js/bgm.js?v=23.0"></script>
+<script src="assets/js/sfx.js?v=23.0"></script>
+<script src="assets/js/route-fx.js?v=23.0"></script>
+<script src="assets/js/map.js?v=23.0"></script>
 </body>
 </html>
