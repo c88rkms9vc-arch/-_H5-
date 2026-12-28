@@ -1061,7 +1061,7 @@ body.intro-running .topbar{pointer-events:none;}
 .scratch-meter-label b{font-family:var(--serif);font-size:25px;line-height:1;color:var(--brick);}
 .scratch-bar{position:relative;height:19px;margin-top:7px;border:2px solid var(--ink);border-radius:99px;background:#E7DDC5;box-shadow:inset 0 2px 4px rgba(16,43,54,.15);overflow:hidden;}
 .scratch-bar i{position:absolute;left:0;top:0;bottom:0;width:0;z-index:1;border-radius:99px;background:linear-gradient(90deg,#3E9A84 0%,#7BBF8A 23%,#F0B24A 55%,#E47B4D 80%,#C4514E 100%);transition:width .18s linear;}
-.scratch-bar em{position:absolute;left:90%;top:0;bottom:0;width:2.5px;z-index:2;background:var(--ink);opacity:.5;}
+.scratch-bar em{position:absolute;left:80%;top:0;bottom:0;width:2.5px;z-index:2;background:var(--ink);opacity:.5;}
 .scratch-status{font-size:13px;line-height:1.65;font-weight:600;color:#405D64;margin-top:8px;min-height:22px;letter-spacing:.015em;}
 .scratch-reward{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:50px;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .35s ease,transform .35s ease,visibility .35s;}
 .scratch-reward.is-show{opacity:1;visibility:visible;transform:none;}

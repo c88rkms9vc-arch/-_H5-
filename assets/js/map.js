@@ -951,12 +951,12 @@
       state.storyLoaded = true;
       state.storyPage = page;
       state.storyReady = false;
-      storyFrame.src = 'story.html?v=24.0#' + page;
+      storyFrame.src = 'story.html?v=32.0#' + page;
     } else if (state.storyPage !== page) {
       // 同一 iframe 文档只改 hash：由 story 内部的 hashchange → jumpToPage 切换章节，
       // 不会触发新的 load 事件，所以保持 storyReady = true，避免多等兜底计时。
       state.storyPage = page;
-      storyFrame.src = 'story.html?v=24.0#' + page;
+      storyFrame.src = 'story.html?v=32.0#' + page;
     }
     if (reduceMotion) { revealStory(); return; }
     state.transitioning = true;

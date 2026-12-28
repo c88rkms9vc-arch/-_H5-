@@ -11,9 +11,10 @@
 <meta name="description" content="《翠微有信》横版校园地图导览：以校园示意地图为主界面，介绍苏州城市学院的校园风景、学校文化建设，以及石湖、上方山等周边环境与交通。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/css/map.css?v=24.0">
-<link rel="stylesheet" href="assets/css/route-fx.css?v=24.0">
-<link rel="stylesheet" href="assets/css/music.css?v=24.0">
+<link rel="stylesheet" href="assets/css/map.css?v=32.0">
+<link rel="stylesheet" href="assets/css/route-fx.css?v=32.0">
+<link rel="stylesheet" href="assets/css/music.css?v=32.0">
+<link rel="stylesheet" href="assets/css/ip-mascots.css?v=32.0">
 </head>
 <body class="map-doc">
 <div class="viewport" id="viewport">
@@ -39,6 +40,8 @@
             <div class="poi-layer" id="mapPois"></div>
           </div>
         </div>
+        <!-- v30 · 校园导览左下角：翠微君·书生（三表情随机初始，点击切换，不定时挥手） -->
+        <button class="ip-mascot ip-mascot--scholar" type="button" id="ipScholar" data-ip="scholar" aria-label="翠微君·书生，点击切换表情" title="点我换表情"></button>
       </section>
 
       <!-- ============ 周边环境导览 ============ -->
@@ -110,6 +113,8 @@
         </button>
         <div class="around-nodes" id="aroundNodes"></div>
         <span class="around-tag">周边环境示意 · 非精确方位</span>
+        <!-- v30 · 周边环境右下角：翠微君·花信（三表情随机初始，点击切换，不定时挥手） -->
+        <button class="ip-mascot ip-mascot--blossom" type="button" id="ipBlossom" data-ip="blossom" aria-label="翠微君·花信，点击切换表情" title="点我换表情"></button>
       </section>
 
       <!-- ============ 周边 · 上方山森林动物世界（动物园贴纸图鉴） ============ -->
@@ -304,9 +309,10 @@
   </div>
 
 </div>
-<script src="assets/js/bgm.js?v=24.0"></script>
-<script src="assets/js/sfx.js?v=24.0"></script>
-<script src="assets/js/route-fx.js?v=24.0"></script>
-<script src="assets/js/map.js?v=24.0"></script>
+<script src="assets/js/bgm.js?v=32.0"></script>
+<script src="assets/js/sfx.js?v=32.0"></script>
+<script src="assets/js/route-fx.js?v=32.0"></script>
+<script src="assets/js/map.js?v=32.0"></script>
+<script src="assets/js/ip-mascots.js?v=32.0"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* =====================================================================
-   翠微有信 · 可收集的城院文化手账（v15 · 山水背景板点亮）
+   翠微有信 · 可收集的城院文化手账（v32 · 刮卡80%显全图 · 金辉rare1 · IP关节示例拟合）
    五章：封面 / 校园风景拼贴 / 四时窗景 / 文化建设 / 贴纸明信片 DIY
    核心闭环：互动 → 获得收集物弹窗 → 三类背包 → 明信片自由拼贴 → 保存 PNG
    ===================================================================== */
@@ -10,6 +10,8 @@
   var SCENERY_ART = window.SCENERY_ART || null;
   var CULTURE_POSTERS = window.CULTURE_POSTERS || {};
   var SFX = window.CUIHUI_SFX || { play: function () {} };
+  var GACHA = window.CUIHUI_GACHA || null;
+  var GACHA_STYLE_DATA = window.GACHA_STYLE_DATA || { purple: {}, gold: {} };
   function sound(name) { try { SFX.play(name); } catch (e) {} }
   // v23 · 仅手机/触屏设备调用 Vibration API；桌面即使暴露 navigator.vibrate 也不会震动
   function haptic(pattern) {
@@ -34,7 +36,7 @@
   var HINTS = {
     cover: '点按信封上的火漆印，拆开这封城院来信',
     scenery: '点选下方图签 → 点/拖动剪影点亮 → 任意拖动风物，白色手柄缩放、圆柄旋转 → 调四季天气后保存',
-    windows: '四幅动态窗画：点亮每一扇窗，收下四枚明信片火漆印',
+    windows: '四幅动态窗画：按住剪刀沿圆窗外圈的若隐若现虚线，顺时针滑动一周剪下窗景，收下火漆印',
     culture: '点选文化徽章 → 点对应虚线圆；完成五项收齐十枚文化贴纸',
     postcard: '打开背包选素材，拖一拖、转一转，DIY 一张你的翠微明信片'
   };
@@ -56,6 +58,12 @@
   var STICKERS = Object.keys(STICKER_INFO).map(function (id) {
     var o = STICKER_INFO[id];
     return { id: id, name: o.name, w: o.w, h: o.h, img: 'assets/img/culture-stickers/' + id + '.png' };
+  });
+  // v28：用户新提供的四款金品质贴纸（只从金色品质抽出，不再使用旧贴纸换色金款）
+  var GOLD_DIMS = { 'gilt-fan': [371, 888], 'gilt-hat': [444, 934], 'gilt-scholar': [378, 920], 'gilt-general': [403, 967] };
+  (window.GACHA_GOLD_STICKERS || []).forEach(function (o) {
+    var d = GOLD_DIMS[o.id] || [400, 930], goldArt = window.GACHA_STYLE_DATA && window.GACHA_STYLE_DATA.gold && window.GACHA_STYLE_DATA.gold[o.id];
+    STICKERS.push({ id: o.id, name: o.name, w: d[0], h: d[1], img: goldArt || 'assets/img/gacha/gold-sticker-1.webp', goldOnly: true });
   });
   var STICKER_BY_ID = {};
   STICKERS.forEach(function (s) { STICKER_BY_ID[s.id] = s; });
@@ -92,11 +100,41 @@
   var state = {
     page: 'cover', busy: false, gateDismissed: false, coverStamped: false, coverOpening: false,
     scenery: { placed: {}, selected: null, season: 'spring', time: 'day', weather: 'sunny', saved: [], boardSeq: 0, layout: {} },
-    windows: { done: {}, active: 'spring' },
+    windows: { done: {}, active: 'spring', cut: {} },
     culture: { done: {}, selected: null, current: 0 },
     postcard: { backgroundId: null, items: [], selected: null, seq: 0, savedOnce: false, sealId: null, bagTab: 'stickers' },
     bagTab: 'boards', bagPreferred: null, destOpen: false, tourOpen: null, bagClosing: false
   };
+  // v26 · 抽卡款式/翠微币的桥接辅助
+  function chosenStyle(kind, id) { return GACHA ? GACHA.chosenStyle(kind, id) : 'blue'; }
+  function qualityShort(q) { return q === 'purple' ? '光泽款' : (q === 'gold' ? '金辉款' : (q === 'rainbow' ? '稀有款' : '普通款')); }
+  function awardCoins(n, source) {
+    if (!GACHA || !GACHA.addCoins) return 0;
+    var before = GACHA.coins(), after = GACHA.addCoins(n);
+    if (after > before) haptic(8);
+    return after - before;
+  }
+  function styleSwitches(kind, id) {
+    if (!GACHA) return '';
+    var got = GACHA.ownedStyles(kind, id), cur = chosenStyle(kind, id);
+    if (got.length < 2) return '<div class="bag-styles"><span class="style-chip is-active style-' + cur + '">' + qualityShort(cur) + '</span></div>';
+    return '<div class="bag-styles" role="group" aria-label="更换收藏的款式品质">' + got.map(function (q) {
+      return '<button class="style-chip style-' + q + (q === cur ? ' is-active' : '') + '" type="button" data-bag-style="' + q + '" data-style-kind="' + kind + '" data-style-id="' + id + '" aria-pressed="' + (q === cur ? 'true' : 'false') + '">' + qualityShort(q) + '</button>';
+    }).join('') + '</div>';
+  }
+  var RARE_BGS = [
+    { id: 'rare1', name: '稀有背景板 · 烟水芳华', label: '烟水芳华', sub: '青绿山水 · 昆曲群芳', quality: 'gold', img: (window.GACHA_RARE_DATA && window.GACHA_RARE_DATA.rare1) || 'assets/img/gacha/rare-background-1.webp' },
+    { id: 'rare2', name: '稀有背景板 · 梨园惊鸿', label: '梨园惊鸿', sub: '墨金戏台 · 梨园群像', img: (window.GACHA_RARE_DATA && window.GACHA_RARE_DATA.rare2) || 'assets/img/gacha/rare-background-2.webp' },
+    { id: 'rare3', name: '稀有背景板 · 春庭芳信', label: '春庭芳信', sub: '烟雨楼阁 · 牡丹游园', img: (window.GACHA_RARE_DATA && window.GACHA_RARE_DATA.rare3) || 'assets/img/gacha/rare-background-3.webp' }
+  ];
+  var RARE_SEALS = [
+    { id: 'rareSeal1', name: '稀有火漆印 · 朱衣惊鸿', label: '朱衣惊鸿', sub: '黑金朱砂 · 戏曲侧影', img: (window.GACHA_RARE_DATA && window.GACHA_RARE_DATA.rareSeal1) || 'assets/img/gacha/rare-seal-1.webp' },
+    { id: 'rareSeal2', name: '稀有火漆印 · 粉墨游园', label: '粉墨游园', sub: '青山轻扇 · 花旦回眸', img: (window.GACHA_RARE_DATA && window.GACHA_RARE_DATA.rareSeal2) || 'assets/img/gacha/rare-seal-2.webp' }
+  ];
+  function rareBg(id) { return RARE_BGS.filter(function (r) { return r.id === id; })[0] || null; }
+  function rareSealById(id) { return RARE_SEALS.filter(function (r) { return r.id === id; })[0] || null; }
+  // v29：保存明信片左下角固定网站二维码 + 右侧半透明网站名称/标语（brand-assets.js内嵌用户原QR）
+  var BRAND = window.CUIHUI_BRAND_DATA || { siteName: '翠微有信', slogan: '把校园的风景与文脉，贴成一封可以寄走的信。', sloganLines: ['把校园的风景与文脉，', '贴成一封可以寄走的信。'], qr: 'assets/img/postcard-qr.png' };
 
   // ---------- 小工具 ----------
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -174,16 +212,27 @@
   }
 
   // ---------- 收集物派生 / 进度 ----------
-  function ownedStickerIds() {
+  function baseStickerIds() {
     var out = [];
     F.CULTURE.forEach(function (c) { if (state.culture.done[c.id]) out = out.concat(CULTURE_REWARDS[c.id]); });
     return out;
   }
-  function ownedSealIds() { return F.WINDOWS.filter(function (w) { return !!state.windows.done[w.id]; }).map(function (w) { return w.id; }); }
+  function baseSealIds() { return F.WINDOWS.filter(function (w) { return !!state.windows.done[w.id]; }).map(function (w) { return w.id; }); }
+  // v26：抽卡获得的普通/紫辉/金辉款式也属于已收藏；任务进度仍只看state.*.done
+  function ownedStickerIds() {
+    var out = baseStickerIds();
+    if (GACHA) GACHA.ownedIds('sticker').forEach(function (id) { if (STICKER_BY_ID[id] && out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
+  function ownedSealIds() {
+    var out = baseSealIds();
+    if (GACHA) GACHA.ownedIds('seal').forEach(function (id) { if (WINDOW_BY_ID[id] && out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
   function ownedTotal() { return state.scenery.saved.length + ownedSealIds().length + ownedStickerIds().length; }
   function chapterDone(p) {
     if (p === 'scenery') return Object.keys(state.scenery.placed).length === F.SCENERY.length;
-    if (p === 'windows') return ownedSealIds().length === F.WINDOWS.length;
+    if (p === 'windows') return F.WINDOWS.every(function (w) { return !!state.windows.done[w.id]; });
     if (p === 'culture') return Object.keys(state.culture.done).length === F.CULTURE.length;
     if (p === 'postcard') return state.postcard.savedOnce;
     return false;
@@ -346,11 +395,11 @@
     },
     windows: {
       title: '把四季装进一扇窗',
-      steps: ['点左侧的四季窗签，切换中央动态窗画。', '轻推窗景，收下一枚圆形窗景火漆印；集齐四枚。']
+      steps: ['点左侧的四季窗签，切换中央动态窗画。', '握住窗景外圈起点的小剪刀，沿着若隐若现的虚线顺时针滑一周，把窗景剪下来。', '剪下的窗景会变成圆形火漆印，还可得2枚翠微币；集齐四枚。']
     },
     culture: {
       title: '刮开一张文化海报',
-      steps: ['左右滑动海报卡片，或点两侧箭头，把想看的转到中间。', '点中间卡片，按住并拖动涂层，刮开 90% 就会露出完整海报。', '静静看一段海报微动效，收下海报和对应的文化贴纸。']
+      steps: ['左右滑动海报卡片，或点两侧箭头，把想看的转到中间。', '点中间卡片，按住并拖动涂层，刮开 80% 就会露出完整海报。', '静静看一段海报微动效，收下海报和对应的文化贴纸。']
     },
     postcard: {
       title: '拼一张只属于你的明信片',
@@ -710,10 +759,11 @@
       var img = await snapshotBoard(cfg);
       var item = { id: 'board-' + (++state.scenery.boardSeq), season: cfg.season, time: cfg.time, weather: cfg.weather, label: sceneryLabel(cfg), img: img };
       state.scenery.saved.push(item); delete btn.dataset.busy; btn.textContent = '把这张搭配存为背景板 ＋';
+      var boardCoins = awardCoins(2, '背景板');
       state.scenery.info = '「' + item.label + '」已装订成背景板，收进背包的「背景板」标签，可以拿去第 04 页做明信片底图。';
       renderSavedBoards(); updateSceneryControls(); updateChrome(); if (!bagLayer.hidden) renderBag();
-      popBurst($('#scSaved')); toast('获得收集物 · 背景板「' + item.label + '」');
-      showReward({ type: 'board', title: '背景板 · ' + item.label, kind: '01 / 校园风景 · 背景板', items: [item], note: '已收进背包的「背景板」标签。在最后一页打开背包，把它设为明信片的背景底图吧。', bagTab: 'boards' });
+      popBurst($('#scSaved')); toast('获得收集物 · 背景板「' + item.label + '」 · 翠微币 +' + boardCoins);
+      showReward({ type: 'board', title: '背景板 · ' + item.label, kind: '01 / 校园风景 · 背景板', items: [item], note: '已收进背包的「背景板」标签。在最后一页打开背包，把它设为明信片的背景底图吧。这件新收藏还为你赚到 ' + boardCoins + ' 枚翠微币，可到文化手账左下角的「翠微卡包」拆一袋好运。', bagTab: 'boards' });
     } catch (e) {
       delete btn.dataset.busy; btn.textContent = '把这张搭配存为背景板 ＋'; updateSceneryControls(); toast('背景板生成失败，请稍后再试'); console.error(e);
     }
@@ -733,26 +783,42 @@
 
   // ---------- 02 四时窗景 ----------
   var sealSvgCache = {}, sealDataCache = {};
-  function sealSvg(id) {
-    if (sealSvgCache[id]) return sealSvgCache[id];
-    var w = WINDOW_BY_ID[id], p = SEAL_PAL[id]; if (!w || !p) return '';
+  var SEAL_STYLE_PAL = {
+    purple: ['#BFA1FF', '#6F4BD3', '#F0E3FF', '#3D286B'],
+    gold: ['#FFE18A', '#BE8326', '#FFF1BB', '#68410F']
+  };
+  function sealSvg(id, style) {
+    style = style || 'blue'; var key = id + '|' + style;
+    if (sealSvgCache[key]) return sealSvgCache[key];
+    var w = WINDOW_BY_ID[id], p = style === 'blue' ? SEAL_PAL[id] : SEAL_STYLE_PAL[style]; if (!w || !p) return '';
+    var sfx = style === 'blue' ? '' : '-' + style;
     var pts = [];
     for (var i = 0; i < 28; i++) { var a = i / 28 * Math.PI * 2, r = i % 2 === 0 ? 55 : 51.5; pts.push((60 + Math.cos(a) * r).toFixed(1) + ',' + (60 + Math.sin(a) * r).toFixed(1)); }
     // v16：每一枚火漆印是四时窗景的圆形静态画——蜡封外圈 + 圆形裁切的窗景静帧
     var sceneInner = w.scene.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-    var svg = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="wax-' + id + '" cx="35%" cy="30%" r="78%"><stop offset="0" stop-color="' + p[0] + '"/><stop offset=".58" stop-color="' + p[1] + '"/><stop offset="1" stop-color="' + p[3] + '"/></radialGradient><clipPath id="waxclip-' + id + '"><circle cx="60" cy="60" r="43.5"/></clipPath></defs>' +
+    var extra = '';
+    if (style !== 'blue') {
+      extra = '<defs><linearGradient id="waxrim' + sfx + '-' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + p[2] + '"/><stop offset=".28" stop-color="' + p[0] + '"/><stop offset=".58" stop-color="#FFFFFF"/><stop offset=".82" stop-color="' + p[0] + '"/><stop offset="1" stop-color="' + p[1] + '"/></linearGradient></defs>' +
+        '<circle cx="60" cy="60" r="57.1" fill="none" stroke="url(#waxrim' + sfx + '-' + id + ')" stroke-width="3.1" opacity=".96"/><circle cx="60" cy="60" r="59" fill="none" stroke="' + p[0] + '" stroke-width="1" opacity=".5" stroke-dasharray="1.4 3.2"/>' +
+        '<path d="M24 44 A38 38 0 0 1 49 21" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".56"/><path d="M91 83 A36 36 0 0 1 73 96" fill="none" stroke="' + p[2] + '" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>';
+    }
+    var svg = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="wax-' + id + sfx + '" cx="35%" cy="30%" r="78%"><stop offset="0" stop-color="' + p[0] + '"/><stop offset=".58" stop-color="' + p[1] + '"/><stop offset="1" stop-color="' + p[3] + '"/></radialGradient><clipPath id="waxclip-' + id + sfx + '"><circle cx="60" cy="60" r="43.5"/></clipPath></defs>' +
       '<polygon points="' + pts.join(' ') + '" fill="' + p[3] + '" opacity=".4" transform="translate(1.2 2)"/>' +
-      '<polygon points="' + pts.join(' ') + '" fill="url(#wax-' + id + ')" stroke="' + p[3] + '" stroke-width="1.5"/>' +
+      '<polygon points="' + pts.join(' ') + '" fill="url(#wax-' + id + sfx + ')" stroke="' + p[3] + '" stroke-width="1.5"/>' +
       '<circle cx="60" cy="60" r="47.5" fill="' + p[2] + '" opacity=".9"/>' +
-      '<g clip-path="url(#waxclip-' + id + ')"><svg x="16.5" y="16.5" width="87" height="87" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice">' + sceneInner + '</svg></g>' +
+      '<g clip-path="url(#waxclip-' + id + sfx + ')"><svg x="16.5" y="16.5" width="87" height="87" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice">' + sceneInner + '</svg></g>' +
       '<circle cx="60" cy="60" r="43.8" fill="none" stroke="' + p[2] + '" stroke-width="2.2" opacity=".95"/>' +
       '<circle cx="60" cy="60" r="47.2" fill="none" stroke="' + p[3] + '" stroke-width="1.2" opacity=".55"/>' +
       '<path d="M27 48 A36 36 0 0 1 54 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".36"/>' +
       '<circle cx="90" cy="92" r="10" fill="' + p[1] + '" stroke="' + p[2] + '" stroke-width="1.4"/><text x="92" y="96.5" text-anchor="middle" font-family="Noto Serif SC,Songti SC,serif" font-size="12" font-weight="700" fill="' + p[2] + '">' + w.season + '</text>' +
-      '</svg>';
-    sealSvgCache[id] = svg; return svg;
+      extra + '</svg>';
+    sealSvgCache[key] = svg; return svg;
   }
-  function sealData(id) { if (!sealDataCache[id]) sealDataCache[id] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sealSvg(id)); return sealDataCache[id]; }
+  function sealData(id, style) {
+    style = style || 'blue'; var key = id + '|' + style;
+    if (!sealDataCache[key]) sealDataCache[key] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sealSvg(id, style));
+    return sealDataCache[key];
+  }
   function windowFx(id) {
     var html = '', i, x, dur, delay, drift;
     if (id === 'spring') { for (i = 0; i < 10; i++) { x = 8 + (i * 37 + 11) % 84; dur = 4.6 + (i % 4) * .8; delay = -(i * .73 + .2); drift = (i % 2 ? 1 : -1) * (18 + i * 2); html += '<span class="fx-petal" style="--x:' + x + '%;--dur:' + dur + 's;--delay:' + delay + 's;--drift:' + drift + 'px"></span>'; } }
@@ -779,42 +845,101 @@
     if (!WINDOW_BY_ID[state.windows.active]) state.windows.active = 'spring';
     renderWindowsNav();
     var w = WINDOW_BY_ID[state.windows.active], done = !!state.windows.done[w.id], idx = F.WINDOWS.indexOf(w) + 1;
+    var cup = done ? 1 : (state.windows.cut[w.id] || 0);
     host.innerHTML = '<article class="win-focus-card' + (done ? ' is-done' : '') + '" data-win="' + w.id + '">' +
       '<div class="win-focus-meta"><span>' + pad2(idx) + ' / 04</span><b>' + w.season + ' · 动态窗画</b></div>' +
-      '<div class="win-art win-art-big"><div class="win-scene">' + w.scene + '</div>' + windowFx(w.id) + '<span class="win-season">' + w.season + '</span></div>' +
+      '<div class="win-cut-zone' + (done ? ' is-done' : '') + '" id="winCutZone" data-win="' + w.id + '" data-progress="' + cup.toFixed(4) + '" tabindex="0" role="slider" aria-label="沿着圆窗外圈的虚线，从剪刀处顺时针滑动一周，把四季窗景剪下来" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(cup * 100) + '" aria-disabled="' + (done ? 'true' : 'false') + '" style="--cut-progress:' + cup.toFixed(4) + '">' +
+        '<div class="win-art win-art-big"><div class="win-scene">' + w.scene + '</div>' + windowFx(w.id) + '<span class="win-season">' + w.season + '</span></div>' +
+        '<svg class="win-cut-svg" viewBox="0 0 422 422" aria-hidden="true"><circle class="win-cut-guide" cx="211" cy="211" r="202"/><circle class="win-cut-progress" cx="211" cy="211" r="202" pathLength="100" stroke-dasharray="100" stroke-dashoffset="' + (100 - cup * 100).toFixed(2) + '"/></svg>' +
+        '<span class="win-cut-scissors" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="11" cy="27" r="5" fill="#FFF6D7" stroke="#102B36" stroke-width="2.1"/><circle cx="11" cy="13" r="5" fill="#FFF6D7" stroke="#102B36" stroke-width="2.1"/><path d="M15 24 L35 8 M15 16 L35 32" fill="none" stroke="#102B36" stroke-width="3" stroke-linecap="round"/></svg></span>' +
+      '</div>' +
       '<div class="win-textcard"><div class="win-titleline"><h3>' + w.name + '</h3><span class="win-sub">' + w.sub + '</span></div><p class="win-desc">' + w.desc + '</p>' +
       '<div class="win-tags">' + (w.tags || []).map(function (t) { return '<span>#' + t + '</span>'; }).join('') + '</div>' +
-      '<button class="win-action" type="button" data-win-action="' + w.id + '">' + (done ? '已收下火漆印 · 点我重温窗景' : '轻推窗景 · 收下火漆印') + '</button></div></article>';
+      '<p class="win-cut-hint"><i></i>' + (done ? '窗景已剪下，圆形火漆印已收入背包' : (cup > 0 ? '顺着若隐若现的虚线继续剪 · 已剪 ' + Math.round(cup * 100) + '%' : '按住小剪刀，沿窗景外圈虚线顺时针滑一周，剪下这扇窗')) + '</p></div></article>';
+    paintWindowCut(cup);
     renderWindowsProgress();
   }
   function renderWindowsProgress() {
     var host = $('#winProgress'); if (!host) return;
     host.innerHTML = F.WINDOWS.map(function (w) { var done = !!state.windows.done[w.id]; return '<div class="wp-seal' + (done ? ' is-on' : '') + '"><img src="' + sealData(w.id) + '" alt="' + (done ? '已获得' : '未获得') + ' · ' + w.season + ' ' + w.name + '圆形窗景火漆印"><span>' + w.season + ' · ' + w.name + '</span></div>'; }).join('');
     renderWindowsNav();
-    var card = $('.win-focus-card'); if (card) { var d = !!state.windows.done[card.dataset.win]; card.classList.toggle('is-done', d); var b = card.querySelector('.win-action'); if (b) b.textContent = d ? '已收下火漆印 · 点我重温窗景' : '轻推窗景 · 收下火漆印'; }
     updateChrome();
+  }
+  // v26 · 四时窗景：不再点击按钮，而是用指针沿圆周虚线逐步“剪纸”
+  function winCutPoint(zone, e) {
+    var r = zone.getBoundingClientRect(), rz = r.width / 422;
+    if (document.body.classList.contains('is-portrait-board')) return { x: (e.clientY - r.top) / rz, y: (r.right - e.clientX) / rz };
+    return { x: (e.clientX - r.left) / rz, y: (e.clientY - r.top) / rz };
+  }
+  function winCutAngle(p) { var a = Math.atan2(p.y - 211, p.x - 211) + Math.PI / 2; while (a < 0) a += Math.PI * 2; while (a >= Math.PI * 2) a -= Math.PI * 2; return a; }
+  function paintWindowCut(p) {
+    var zone = $('#winCutZone'); if (!zone) return; p = Math.max(0, Math.min(1, Number(p) || 0));
+    zone.style.setProperty('--cut-progress', p.toFixed(4)); zone.dataset.progress = p.toFixed(4); zone.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+    var ring = zone.querySelector('.win-cut-progress'); if (ring) ring.setAttribute('stroke-dashoffset', (100 - p * 100).toFixed(2));
+    var sc = zone.querySelector('.win-cut-scissors'); if (!sc) return;
+    var ang = p * Math.PI * 2, x = 211 + 202 * Math.sin(ang), y = 211 - 202 * Math.cos(ang);
+    sc.style.left = (x / 422 * 100).toFixed(2) + '%'; sc.style.top = (y / 422 * 100).toFixed(2) + '%'; sc.style.setProperty('--cut-angle', (p * 360) + 'deg');
+    var hint = $('.win-cut-hint'); if (hint && !state.windows.done[zone.dataset.win]) hint.lastChild.textContent = p > 0 ? '顺着若隐若现的虚线继续剪 · 已剪 ' + Math.round(p * 100) + '%' : '按住小剪刀，沿窗景外圈虚线顺时针滑一周，剪下这扇窗';
+  }
+  var winCutDrag = null;
+  function winCutDown(e) {
+    if (state.busy || state.tourOpen || state.destOpen) return;
+    var zone = e.target.closest ? e.target.closest('#winCutZone') : null; if (!zone || e.button > 0) return;
+    var id = zone.dataset.win; if (state.windows.done[id]) return;
+    var p = winCutPoint(zone, e), dx = p.x - 211, dy = p.y - 211, next = (state.windows.cut[id] || 0) * Math.PI * 2;
+    var mx = 211 + 202 * Math.sin(next), my = 211 - 202 * Math.cos(next);
+    if (Math.hypot(p.x - mx, p.y - my) > 49) {
+      sound('wrong'); wiggle(zone); toast('先按住起点的小剪刀，再沿着虚线顺时针慢慢滑'); return;
+    }
+    e.preventDefault(); winCutDrag = { id: id, pid: e.pointerId, zone: zone, last: winCutAngle(p), lastQuarter: Math.floor((state.windows.cut[id] || 0) * 4) };
+    zone.classList.add('is-cutting'); try { zone.setPointerCapture(e.pointerId); } catch (err) {}
+    haptic(8);
+  }
+  function winCutMove(e) {
+    if (!winCutDrag || e.pointerId !== winCutDrag.pid) return;
+    var zone = winCutDrag.zone, id = winCutDrag.id; if (!zone.isConnected) { winCutDrag = null; return; }
+    var p = winCutPoint(zone, e), rad = Math.hypot(p.x - 211, p.y - 211), a = winCutAngle(p), d = a - winCutDrag.last;
+    while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+    winCutDrag.last = a;
+    if (rad < 158 || rad > 247 || d <= 0 || d > .52) return; // 必须贴近圆周、顺时针逐步滑，不能跨圈跳进度
+    var cur = state.windows.cut[id] || 0, np = Math.min(1, cur + d / (Math.PI * 2)); state.windows.cut[id] = np;
+    paintWindowCut(np); if (np >= 1 || np - cur > .018) sound('tick');
+    var quarter = Math.min(4, Math.floor(np * 4 + .001)); if (quarter > winCutDrag.lastQuarter) { winCutDrag.lastQuarter = quarter; haptic(quarter >= 4 ? [12, 24, 18] : 7); if (quarter < 4) sound('light'); }
+    if (np >= 1) completeWindowCut(id, zone);
+  }
+  function winCutUp(e) {
+    if (!winCutDrag || e.pointerId !== winCutDrag.pid) return;
+    var d = winCutDrag; winCutDrag = null; d.zone.classList.remove('is-cutting'); try { d.zone.releasePointerCapture(e.pointerId); } catch (err) {}
+  }
+  function winCutKey(e) {
+    var zone = e.target.closest ? e.target.closest('#winCutZone') : null; if (!zone || state.windows.done[zone.dataset.win]) return;
+    if (e.key !== 'ArrowRight' && e.key !== ' ') return; e.preventDefault(); var id = zone.dataset.win, np = Math.min(1, (state.windows.cut[id] || 0) + (e.key === ' ' ? .05 : .08)); state.windows.cut[id] = np; paintWindowCut(np); if (np >= 1) completeWindowCut(id, zone);
+  }
+  function initWindowCutControls() {
+    var host = $('#winGallery'); if (!host) return;
+    host.addEventListener('pointerdown', winCutDown); host.addEventListener('keydown', winCutKey);
+    window.addEventListener('pointermove', winCutMove, { passive: true }); window.addEventListener('pointerup', winCutUp); window.addEventListener('pointercancel', winCutUp);
+  }
+  function completeWindowCut(id, zone) {
+    var w = WINDOW_BY_ID[id]; if (!w || state.windows.done[id]) return;
+    if (winCutDrag) { winCutDrag = null; }
+    winCutDrag = null; state.windows.done[id] = true; state.windows.cut[id] = 1; haptic([12, 24, 18]); sound('complete');
+    if (zone) { zone.classList.add('is-done'); zone.classList.remove('is-cutting'); zone.setAttribute('aria-disabled', 'true'); zone.setAttribute('aria-valuenow', '100'); }
+    paintWindowCut(1);
+    var doneHint = $('.win-cut-hint'); if (doneHint) doneHint.lastChild.textContent = '窗景已剪下，圆形火漆印已收入背包';
+    var card = $('.win-focus-card[data-win="' + id + '"]'); if (card) { card.classList.add('is-opening'); popBurst(card.querySelector('.win-art')); setTimeout(function () { card.classList.remove('is-opening'); }, 850); card.classList.add('is-done'); }
+    renderWindowsProgress();
+    var earned = awardCoins(2, '火漆印');
+    var got = ownedSealIds().length;
+    toast('剪下「' + w.season + ' · ' + w.name + '」 · 获得圆形窗景火漆印，翠微币 +' + earned + '，已收 ' + got + ' / 4');
+    setTimeout(function () {
+      showReward({ type: 'seal', title: w.season + ' · ' + w.name + ' 火漆印', kind: '02 / 四时窗景 · 圆形窗景火漆印', items: [w], note: (got === F.WINDOWS.length ? '春湖、夏园、秋山、冬城四枚圆形窗景火漆印已全部集齐！' : '已收入背包的「火漆印」标签。') + ' 这枚火漆印为你赚到 ' + earned + ' 枚翠微币，可以到文化手账左下角的「翠微卡包」抽一袋好运。', bagTab: 'seals' });
+    }, reduceMotion ? 60 : 480);
   }
   function selectWinTab(id) {
     if (!WINDOW_BY_ID[id] || state.windows.active === id) return;
     state.windows.active = id; renderWindows();
   }
-  function activateWindow(id, btn) {
-    var w = WINDOW_BY_ID[id]; if (!w) return;
-    // 轻推窗景：只有一点点短震（约12ms），不打扰；不支持 Vibration API 的设备静默跳过
-    haptic(12);
-    if (state.windows.active !== id) { state.windows.active = id; renderWindows(); }
-    var card = $('.win-focus-card[data-win="' + id + '"]'); if (!card) return;
-    card.classList.remove('is-opening'); void card.offsetWidth; card.classList.add('is-opening');
-    popBurst(card.querySelector('.win-art')); setTimeout(function () { card.classList.remove('is-opening'); }, 850);
-    if (state.windows.done[id]) { toast('窗景重温 · ' + w.season + ' · ' + w.name); return; }
-    state.windows.done[id] = true; renderWindowsProgress();
-    var got = ownedSealIds().length;
-    toast('点亮「' + w.season + ' · ' + w.name + '」 · 获得圆形窗景火漆印，已收 ' + got + ' / 4');
-    setTimeout(function () {
-      showReward({ type: 'seal', title: w.season + ' · ' + w.name + ' 火漆印', kind: '02 / 四时窗景 · 圆形窗景火漆印', items: [w], note: got === F.WINDOWS.length ? '春湖、夏园、秋山、冬城四枚圆形窗景火漆印已全部集齐！可以去背包的「火漆印」标签看看，再在最后一页换用右下角固定印位。' : '已收入背包的「火漆印」标签。继续点亮两侧的窗签，集齐四时。', bagTab: 'seals' });
-    }, reduceMotion ? 60 : 480);
-  }
-
   // ---------- 03 文化建设 · v20 文化海报刮刮乐 ----------
   function renderCulture() {
     var track = $('#cultureTrack'); if (!track) return;
@@ -922,8 +1047,8 @@
     });
   }
 
-  // 刮刮乐：Canvas destination-out 刮涂，扫描覆盖率到 90% 即解锁
-  var SCR_W = 880, SCR_H = 1204, SCR_BRUSH = 74;
+  // v32：Canvas destination-out 刮涂，扫描覆盖率达到 80% 就立即解锁并呈现完整海报。
+  var SCR_W = 880, SCR_H = 1204, SCR_BRUSH = 74, SCR_COMPLETE = .8;
   var scratchState = { id: null, ctx: null, drawing: false, pid: null, last: null, progress: 0, completed: false, already: false, claimed: false, lastEval: 0, prevScroll: 0 };
   function scratchCanvasInit(id) {
     var canvas = $('#scratchCanvas'), p = CULTURE_POSTERS[id]; if (!canvas || !p) return null;
@@ -966,8 +1091,8 @@
     var pct = Math.min(99, Math.floor(progress * 100));
     $('#scratchBar').style.width = pct + '%'; $('#scratchPercent').textContent = pct + '%';
     if (pct > 0) $('#scratchLayer').classList.add('is-starting');
-    if (progress < .9) $('#scratchStatus').textContent = pct > 0 ? '刮开 ' + pct + '% · 涂到 90% 解锁完整海报' : '按住并拖动涂层，刮开 90% 就解锁完整海报';
-    if (progress >= .9) completeScratch();
+    if (progress < SCR_COMPLETE) $('#scratchStatus').textContent = pct > 0 ? '刮开 ' + pct + '% · 涂到 80% 解锁完整海报' : '按住并拖动涂层，刮开 80% 就解锁完整海报';
+    if (progress >= SCR_COMPLETE) completeScratch();
   }
   function completeScratch() {
     var s = scratchState, id = s.id; if (!id || s.completed) return;
@@ -1006,7 +1131,7 @@
     $('#scratchPrompt').style.display = already ? 'none' : '';
     var claim = $('#scratchClaim'); claim.hidden = !already; claim.textContent = already ? '收起海报' : '收下海报与贴纸 →';
     if (already) { $('#scratchStatus').textContent = '已收下的海报 · 点一点让它轻轻动一下'; $('#scratchCanvas').style.pointerEvents = 'none'; return; }
-    $('#scratchStatus').textContent = '按住并拖动涂层，刮开 90% 就解锁完整海报';
+    $('#scratchStatus').textContent = '按住并拖动涂层，刮开 80% 就解锁完整海报';
     scratchState.ctx = scratchCanvasInit(id); $('#scratchCanvas').style.pointerEvents = 'auto';
   }
   function closeScratchModal() {
@@ -1023,7 +1148,8 @@
     var it = CULTURE_BY_ID[id], items = (CULTURE_REWARDS[id] || []).map(function (sid) { return STICKER_BY_ID[sid]; });
     var all = Object.keys(state.culture.done).length === F.CULTURE.length;
     var title = items.length === 1 ? items[0].name : it.name + ' · ' + items.length + ' 枚贴纸';
-    var note = all ? '五张文化海报与十枚文化贴纸已全部集齐，去背包里看看这份属于城院的收藏。' : '「' + it.name + '」文化海报已收下，' + items.length + ' 枚文化贴纸正在飞进背包。';
+    var cultureCoins = awardCoins(items.length * 2, '文化贴纸');
+    var note = (all ? '五张文化海报与十枚文化贴纸已全部集齐，去背包里看看这份属于城院的收藏。' : '「' + it.name + '」文化海报已收下，' + items.length + ' 枚文化贴纸正在飞进背包。') + ' 每枚新贴纸得2枚翠微币，共 +' + cultureCoins + '，去左下角「翠微卡包」试试手气吧。';
     setTimeout(function () { showReward({ type: 'stickers', title: title, kind: '03 / 文化建设 · 文化贴纸', items: items, note: note, bagTab: 'stickers' }); }, reduceMotion ? 60 : 300);
   }
   function requestCloseScratch() {
@@ -1161,20 +1287,32 @@
           html += '<article class="bag-card is-board is-locked"><div class="bag-art">＋</div><b class="bag-name">空背景板位 ' + (i + 1) + '</b><span class="bag-sub">到第 01 章完成风景拼贴并保存后获得</span></article>';
         }
       }
+      html += '<div class="bag-subhead"><b>稀有背景板 · 金辉与四色彩光</b><span>' + RARE_BGS.filter(function (r) { return GACHA && GACHA.rareOwned(r.id); }).length + ' / 3 · 抽卡专属</span></div>' + RARE_BGS.map(function (rb) {
+        var got = !!(GACHA && GACHA.rareOwned(rb.id)), using = state.postcard.backgroundId === rb.id;
+        var rq = rb.quality || 'rainbow', goldRare = rq === 'gold';
+        return '<article class="bag-card is-board is-rare style-' + rq + (got ? ' is-owned is-usable' : ' is-locked') + '"><div class="bag-art' + (got ? '' : ' rare-mystery') + '">' + (got ? '<img src="' + rb.img + '" alt="' + rb.name + '">' : '<span>？</span>') + '</div><b class="bag-name">' + (got ? rb.label : '？？？') + '</b><span class="bag-sub">' + (got ? '稀有背景板 · ' + rb.sub + ' · ' + (goldRare ? '金辉限定' : '四色彩光') : (goldRare ? '金光限定 · 抽到前保持未知' : '彩光限定 · 抽到前保持未知')) + '</span>' + (got ? '<div class="bag-actions"><button type="button" data-bag-board="' + rb.id + '"' + (using ? ' disabled' : '') + '>' + (using ? '当前明信片背景' : '设为明信片背景') + '</button></div>' : '') + '</article>';
+      }).join('');
       html = '<div class="bag-grid">' + html + '</div>';
     } else if (state.bagTab === 'seals') {
-      foot = '四时窗景每点亮一扇，就会掉落一枚圆形窗景静帧火漆印。在明信片页它固定显示于右下角印位；这里可选用已收集的一枚。';
+      foot = '剪下窗景获得圆形火漆印；抽卡还可能得到带光滑光泽的紫色品质、金辉款，以及两枚彩光限定稀有火漆印。在这里查看/换款，再到明信片固定印位使用。';
       html = '<div class="bag-grid">' + F.WINDOWS.map(function (w) {
-        var got = !!state.windows.done[w.id];
-        return '<article class="bag-card is-seal' + (got ? ' is-owned is-usable' : ' is-locked') + '"><div class="bag-art"><img src="' + sealData(w.id) + '" alt="' + w.season + ' · ' + w.name + ' 圆形窗景火漆印"></div><b class="bag-name">' + w.season + ' · ' + w.name + '</b><span class="bag-sub">' + (got ? '圆形窗景火漆印 · 由该窗静帧制成' : '去第 02 章轻推「' + w.season + '」的窗景获得') + '</span>' + (got ? '<div class="bag-actions"><button type="button" data-bag-seal="' + w.id + '">设为固定火漆印</button></div>' : '') + '</article>';
+        var got = ownedSealIds().indexOf(w.id) >= 0, sty = chosenStyle('seal', w.id);
+        return '<article class="bag-card is-seal style-' + sty + (got ? ' is-owned is-usable' : ' is-locked') + '"><div class="bag-art"><img src="' + sealData(w.id, sty) + '" alt="' + w.season + ' · ' + w.name + ' ' + qualityShort(sty) + '圆形窗景火漆印"></div><b class="bag-name">' + w.season + ' · ' + w.name + '</b><span class="bag-sub">' + (got ? '圆形窗景火漆印 · ' + qualityShort(sty) : '在第 02 章沿窗景外圈虚线滑动，剪下「' + w.season + '」的窗景获得') + '</span>' + (got ? styleSwitches('seal', w.id) + '<div class="bag-actions"><button type="button" data-bag-seal="' + w.id + '">设为固定火漆印</button></div>' : '') + '</article>';
+      }).join('') + '<div class="bag-subhead"><b>稀有火漆印 · 静候彩光</b><span>' + RARE_SEALS.filter(function (r) { return GACHA && GACHA.rareOwned(r.id); }).length + ' / 2 · 彩光限定</span></div>' + RARE_SEALS.map(function (rs) {
+        var got = !!(GACHA && GACHA.rareOwned(rs.id)), fixed = state.postcard.sealId === rs.id;
+        return '<article class="bag-card is-seal is-rare is-rare-seal style-rainbow' + (got ? ' is-owned is-usable' : ' is-locked') + '"><div class="bag-art' + (got ? '' : ' rare-mystery') + '">' + (got ? '<img src="' + rs.img + '" alt="' + rs.name + '">' : '<span>？</span>') + '</div><b class="bag-name">' + (got ? rs.label : '？？？') + '</b><span class="bag-sub">' + (got ? '稀有火漆印 · ' + rs.sub + ' · 稀有款式' : '彩光限定 · 抽到前保持未知') + '</span>' + (got ? '<div class="bag-actions"><button type="button" data-bag-seal="' + rs.id + '">' + (fixed ? '当前固定印位' : '设为固定火漆印') + '</button></div>' : '') + '</article>';
       }).join('') + '</div>';
     } else {
-      foot = '文化建设的五项互动全部完成，就能集齐这十枚由你提供的贴纸表拆出的文化贴纸；可在明信片页重复取用、自由拼贴。';
+      foot = '十枚文化贴纸来自原五个文化互动；四款金辉团扇/乌纱/书生/将相为金光品质限定贴纸。普通文化贴纸的紫色品质只增加光滑光泽，不改变原色；所有已拥有贴纸均可在明信片页自由拼贴。';
       var owned = ownedStickerIds();
-      html = '<div class="bag-grid is-stickers">' + STICKERS.map(function (s) {
+      html = '<div class="bag-grid is-stickers">' + STICKERS.filter(function (s) { return !s.goldOnly; }).map(function (s) {
         var got = owned.indexOf(s.id) >= 0, group = '';
         F.CULTURE.forEach(function (c) { if ((CULTURE_REWARDS[c.id] || []).indexOf(s.id) >= 0) group = c.name; });
-        return '<article class="bag-card is-sticker' + (got ? ' is-owned is-usable' : ' is-locked') + '"><div class="bag-art"><img src="' + s.img + '" alt="' + s.name + ' 贴纸"></div><b class="bag-name">' + (got ? s.name : '？？？') + '</b><span class="bag-sub">' + (got ? '文化贴纸 · ' + group + ' 互动获得' : '完成「' + group + '」互动后解锁') + '</span>' + (got ? '<div class="bag-actions"><button type="button" data-bag-sticker="' + s.id + '">贴到明信片</button></div>' : '') + '</article>';
+        var sty = chosenStyle('sticker', s.id);
+        return '<article class="bag-card is-sticker style-' + sty + (got ? ' is-owned is-usable' : ' is-locked') + '"><div class="bag-art"><img src="' + stickerHref(s.id, sty) + '" alt="' + s.name + ' ' + qualityShort(sty) + '贴纸"></div><b class="bag-name">' + (got ? s.name : '？？？') + '</b><span class="bag-sub">' + (got ? '文化贴纸 · ' + qualityShort(sty) + ' · ' + group : '完成「' + group + '」互动后解锁，也可能在翠微卡包遇见') + '</span>' + (got ? styleSwitches('sticker', s.id) + '<div class="bag-actions"><button type="button" data-bag-sticker="' + s.id + '">贴到明信片</button></div>' : '') + '</article>';
+      }).join('') + '<div class="bag-subhead"><b>金辉限定贴纸 · 四款新绘</b><span>' + STICKERS.filter(function (s) { return s.goldOnly && owned.indexOf(s.id) >= 0; }).length + ' / 4 · 金色品质</span></div>' + STICKERS.filter(function (s) { return s.goldOnly; }).map(function (s) {
+        var got = owned.indexOf(s.id) >= 0;
+        return '<article class="bag-card is-sticker is-gold-only style-gold' + (got ? ' is-owned is-usable' : ' is-locked') + '"><div class="bag-art' + (got ? '' : ' rare-mystery') + '">' + (got ? '<img src="' + stickerHref(s.id, 'gold') + '" alt="' + s.name + ' 金品质贴纸">' : '<span>？</span>') + '</div><b class="bag-name">' + (got ? s.name : '？？？') + '</b><span class="bag-sub">' + (got ? '金品质限定贴纸 · ' + qualityShort('gold') : '金色品质限定 · 抽到金光时揭晓') + '</span>' + (got ? styleSwitches('sticker', s.id) + '<div class="bag-actions"><button type="button" data-bag-sticker="' + s.id + '">贴到明信片</button></div>' : '') + '</article>';
       }).join('') + '</div>';
     }
     host.innerHTML = html; $('#bagFoot').textContent = foot; updateChrome();
@@ -1184,6 +1322,8 @@
   var stickerDataCache = {}, stickerDataPromise = null;
   // culture-assets.js 把十枚贴纸以内嵌 dataURL 方式同步暴露，双击 file:// 打开也能直接导出 PNG
   if (window.CULTURE_ASSET_DATA) Object.keys(window.CULTURE_ASSET_DATA).forEach(function (id) { stickerDataCache[id] = window.CULTURE_ASSET_DATA[id]; });
+  // v28：四款新金品质贴纸同样是内嵌透明dataURL，file://导出可直接带出
+  STICKERS.filter(function (s) { return s.goldOnly; }).forEach(function (s) { stickerDataCache[s.id] = s.img; });
   function fileToDataURL(blob) { return new Promise(function (resolve) { var fr = new FileReader(); fr.onload = function () { resolve(fr.result); }; fr.readAsDataURL(blob); }); }
   function preloadStickerAssets() {
     if (stickerDataPromise) return stickerDataPromise;
@@ -1192,7 +1332,10 @@
       return fetch(s.img).then(function (r) { if (!r.ok) throw new Error('fetch ' + s.id); return r.blob(); }).then(fileToDataURL).then(function (d) { stickerDataCache[s.id] = d; }).catch(function () { stickerDataCache[s.id] = s.img; });
     })); return stickerDataPromise;
   }
-  function stickerHref(id) { var s = STICKER_BY_ID[id]; return stickerDataCache[id] || (s ? s.img : ''); }
+  function stickerHref(id, style) {
+    if (style === 'purple' || style === 'gold') { var styled = GACHA_STYLE_DATA[style] && GACHA_STYLE_DATA[style][id]; if (styled) return styled; }
+    var s = STICKER_BY_ID[id]; return stickerDataCache[id] || (s ? s.img : '');
+  }
   // v16：三种默认文本纸条。加入明信片后可拖动 / 自由缩放 / 旋转，并在文本编辑框实时修改。
   var TEXT_PRESETS = [
     { id: 'title', label: '主标题', text: '翠微有信', font: 'serif', fontSize: 54, weight: 700, color: '#102B36', letterSpacing: 4, fill: '#FFF8E6', stroke: '#102B36' },
@@ -1204,8 +1347,13 @@
   var PC_FIXED_SEAL = { x: 710, y: 420, size: 90, rot: -5 };
   function escXml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function pcOwnedSealId() {
-    if (state.postcard.sealId && state.windows.done[state.postcard.sealId]) return state.postcard.sealId;
-    var got = ownedSealIds(); return got.length ? got[0] : null;
+    var got = ownedSealIds();
+    if (state.postcard.sealId && got.indexOf(state.postcard.sealId) >= 0) return state.postcard.sealId;
+    var rs = rareSealById(state.postcard.sealId);
+    if (rs && GACHA && GACHA.rareOwned(rs.id)) return rs.id;
+    if (got.length) return got[0];
+    var rg = RARE_SEALS.filter(function (r) { return GACHA && GACHA.rareOwned(r.id); });
+    return rg.length ? rg[0].id : null;
   }
   function pcTextLayout(it) {
     var fs = Number(it.fontSize) || 24, lines = String(it.text == null ? '' : it.text).split('\n');
@@ -1213,13 +1361,17 @@
     lines.forEach(function (line) { var w = 0; for (var i = 0; i < line.length; i++) { var code = line.charCodeAt(i); w += code > 255 ? fs : (line[i] === ' ' ? fs * .3 : fs * .56); if (i < line.length - 1) w += spacing; } maxw = Math.max(maxw, w); });
     return { w: Math.max(116, Math.ceil(maxw + 54)), h: Math.max(46, Math.ceil(lines.length * fs * 1.24 + 28)), lines: lines, fs: fs };
   }
-  function postcardBoard() { return state.scenery.saved.filter(function (b) { return b.id === state.postcard.backgroundId; })[0] || null; }
+  function postcardBoard() {
+    var b = state.scenery.saved.filter(function (b) { return b.id === state.postcard.backgroundId; })[0]; if (b) return b;
+    var rb = rareBg(state.postcard.backgroundId); if (rb && GACHA && GACHA.rareOwned(rb.id)) return rb;
+    return null;
+  }
   function findPcItem(uid) { return state.postcard.items.filter(function (i) { return i.uid === uid; })[0] || null; }
   function pcName(item) {
     if (!item) return '';
     if (item.kind === 'text') { var t = String(item.text || '').replace(/\s+/g, ' ').trim(); return '文字纸条「' + (t.length > 12 ? t.slice(0, 12) + '…' : t) + '」'; }
     if (item.kind === 'seal') { var w = WINDOW_BY_ID[item.assetId]; return w ? w.season + ' · ' + w.name + ' 火漆印' : '火漆印'; }
-    var s = STICKER_BY_ID[item.assetId]; return s ? s.name + ' 贴纸' : '贴纸';
+    var s = STICKER_BY_ID[item.assetId]; return s ? s.name + (item.style && item.style !== 'blue' ? ' · ' + qualityShort(item.style) : '') + ' 贴纸' : '贴纸';
   }
   function pcItemDimensions(it) {
     if (it.kind === 'text') { var tl = pcTextLayout(it); return { w: tl.w, h: tl.h, lines: tl.lines, fs: tl.fs }; }
@@ -1255,10 +1407,16 @@
     html += '<defs><pattern id="pcDots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#102B36" opacity=".11"/></pattern>' +
       '<linearGradient id="pcShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B2433" stop-opacity="0"/><stop offset="1" stop-color="#0B2433" stop-opacity=".72"/></linearGradient>' +
       '<linearGradient id="pcSky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#CDEBEA"/><stop offset="1" stop-color="#FFF1D2"/></linearGradient>' +
+      '<linearGradient id="pcBrandFade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF9EC" stop-opacity="1"/><stop offset=".62" stop-color="#FFF9EC" stop-opacity=".72"/><stop offset="1" stop-color="#FFF9EC" stop-opacity="0"/></linearGradient>' +
       '<clipPath id="pcClip"><rect width="800" height="500" rx="16"/></clipPath></defs>';
     html += '<g clip-path="url(#pcClip)">';
     // v22 · 分层：底图纸 → 所有贴纸/火漆印 → 明信片印刷文字（永远浮在最上） → 可编辑文字纸条 → 选框
-    if (board) {
+    if (board && board.id && board.id.indexOf('rare') === 0) {
+      art += '<image href="' + board.img + '" x="0" y="0" width="800" height="500" preserveAspectRatio="xMidYMid slice"/>';
+      art += '<rect x="13" y="13" width="774" height="474" rx="13" fill="none" stroke="#FFF8E6" stroke-width="2.5" opacity=".88"/><rect x="21" y="21" width="758" height="458" rx="8" fill="none" stroke="#102B36" stroke-width="1" opacity=".28" stroke-dasharray="4 5"/>';
+      // v29：稀有背景板作为明信片底图时，名称牌固定在左上角
+      printed += '<g class="pc-printed-text-layer pc-rare-board-name" pointer-events="none"><rect x="27" y="27" width="214" height="30" rx="15" fill="#102B36" opacity=".72"/><circle cx="46" cy="42" r="5" fill="#FFE39A"/><text x="57" y="46" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.1" fill="#FFF5D8">稀有背景板 · ' + escXml(board.label) + '</text></g>';
+    } else if (board) {
       art += '<image href="' + board.img + '" x="0" y="0" width="800" height="500" preserveAspectRatio="xMidYMid slice"/>';
       art += '<rect x="15" y="15" width="770" height="470" rx="13" fill="none" stroke="#FFFDF6" stroke-width="2.4" opacity=".78"/>';
       art += '<rect x="0" y="0" width="800" height="56" fill="#0B2433" opacity=".35"/>';
@@ -1266,8 +1424,8 @@
       printed += '<g class="pc-printed-text-layer" pointer-events="none">';
       printed += '<text x="32" y="36" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="11" font-weight="700" letter-spacing="2.2" fill="#FFFDF6">CUIHUI YOUXIN · LETTERS FROM CUIHUI LAKE</text>';
       printed += '<text x="768" y="36" text-anchor="end" font-family="Noto Serif SC,Songti SC,serif" font-size="14" font-weight="700" fill="#FFFDF6">2026</text>';
-      printed += '<text x="34" y="457" font-family="Noto Serif SC,Songti SC,serif" font-size="25" font-weight="700" letter-spacing="3" fill="#FFFDF6">翠微有信 · 把校园寄给未来</text>';
-      printed += '<text x="34" y="479" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.6" fill="#FFFDF6" opacity=".86">苏州城市学院 · 我的 DIY 贴纸明信片 · FROM ' + board.label + '</text></g>';
+      // v30：面板恢复原印刷落款；保存PNG时由保存流程移除这一组，避免与导出专属网站标识叠字
+      printed += '<g class="pc-footer-under-watermark"><text x="34" y="457" font-family="Noto Serif SC,Songti SC,serif" font-size="25" font-weight="700" letter-spacing="3" fill="#FFFDF6">翠微有信 · 把校园寄给未来</text><text x="34" y="479" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.6" fill="#FFFDF6" opacity=".86">苏州城市学院 · 我的 DIY 贴纸明信片 · FROM ' + board.label + '</text></g></g>';
     } else {
       art += '<rect width="800" height="500" fill="#FFFBF1"/><rect width="800" height="500" fill="url(#pcDots)"/>';
       art += '<circle cx="725" cy="90" r="115" fill="#CDEBEA" opacity=".62"/><circle cx="725" cy="90" r="76" fill="#F4D99C" opacity=".68"/>';
@@ -1279,23 +1437,33 @@
       printed += '<text x="32" y="132" font-family="Noto Serif SC,Songti SC,STSong,serif" font-size="68" font-weight="700" letter-spacing="4" fill="#102B36">翠微有信</text>';
       printed += '<text x="35" y="178" font-family="Noto Serif SC,Songti SC,STSong,serif" font-size="20" font-weight="600" fill="#3E5159">把校园的风景与文脉，</text><text x="35" y="207" font-family="Noto Serif SC,Songti SC,STSong,serif" font-size="20" font-weight="600" fill="#3E5159">贴成一封可以寄走的信。</text>';
       printed += '<g transform="translate(684 118) rotate(-10)" opacity=".74"><circle r="58" fill="none" stroke="#102B36" stroke-width="2.2" stroke-dasharray="4 4"/><circle r="47" fill="none" stroke="#102B36" stroke-width="1.2" stroke-dasharray="3 4"/><text text-anchor="middle" y="-15" font-family="Noto Serif SC,Songti SC,serif" font-size="11" font-weight="700" fill="#102B36">城院来信</text><text text-anchor="middle" y="11" font-family="Noto Serif SC,Songti SC,serif" font-size="24" font-weight="700" fill="#102B36">2026</text><text text-anchor="middle" y="29" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="9" font-weight="600" fill="#102B36">苏州 · 吴中</text></g>';
-      printed += '<line x1="34" y1="451" x2="636" y2="451" stroke="#102B36" stroke-opacity=".25" stroke-width="1.3"/><text x="34" y="473" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="11" font-weight="600" fill="#7C6B55">苏州城市学院 · 校园风景与文化建设</text><text x="636" y="473" text-anchor="end" font-family="Noto Serif SC,Songti SC,serif" font-size="12" font-weight="700" fill="#7C6B55">从这里，把翠微寄给你</text></g>';
+      // v30：面板保持原版落款；保存PNG时移除，仅导出图片附加网站标识
+      printed += '<g class="pc-footer-under-watermark"><line x1="34" y1="451" x2="636" y2="451" stroke="#102B36" stroke-opacity=".25" stroke-width="1.3"/><text x="34" y="473" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="11" font-weight="600" fill="#7C6B55">苏州城市学院 · 校园风景与文化建设</text><text x="636" y="473" text-anchor="end" font-family="Noto Serif SC,Songti SC,serif" font-size="12" font-weight="700" fill="#7C6B55">从这里，把翠微寄给你</text></g></g>';
     }
     html += art;
     var textItems = [];
     state.postcard.items.forEach(function (it) {
       var selected = state.postcard.selected === it.uid, d = pcItemDimensions(it);
       if (it.kind === 'text') { textItems.push(it); return; }
-      var href = it.kind === 'seal' ? sealData(it.assetId) : stickerHref(it.assetId);
+      var itStyle = it.style || chosenStyle(it.kind, it.assetId);
+      var href = it.kind === 'seal' ? sealData(it.assetId, itStyle) : stickerHref(it.assetId, itStyle);
       html += '<image class="pc-item' + (selected ? ' is-selected' : '') + '" data-uid="' + it.uid + '" href="' + href + '" x="' + (-d.w / 2).toFixed(1) + '" y="' + (-d.h / 2).toFixed(1) + '" width="' + d.w.toFixed(1) + '" height="' + d.h.toFixed(1) + '" transform="translate(' + it.x.toFixed(1) + ' ' + it.y.toFixed(1) + ') rotate(' + it.rot + ')" preserveAspectRatio="xMidYMid meet"/>';
     });
     // v16：火漆印不再自由拖动，固定显示于右下角专用印位；可从左侧背包换已收集的一枚。
     var fixedSeal = pcOwnedSealId();
     if (fixedSeal) {
-      var fw = WINDOW_BY_ID[fixedSeal];
-      html += '<g class="pc-fixed-slot is-filled" data-fixed-seal="' + fixedSeal + '" transform="translate(' + PC_FIXED_SEAL.x + ' ' + PC_FIXED_SEAL.y + ') rotate(' + PC_FIXED_SEAL.rot + ')" aria-label="右下角固定火漆印：' + (fw ? fw.season + ' · ' + fw.name : '') + '">' +
-        '<circle r="52" cx="2" cy="3" fill="#0B2433" opacity=".24"/><circle r="50" fill="#FFF9EC" opacity=".95" stroke="#E8B65A" stroke-width="2"/><circle r="45.8" fill="none" stroke="#102B36" stroke-opacity=".3" stroke-width="1.2" stroke-dasharray="3 4"/>' +
-        '<image href="' + sealData(fixedSeal) + '" x="-44" y="-44" width="88" height="88" preserveAspectRatio="xMidYMid meet"/></g>';
+      var rareFixed = rareSealById(fixedSeal);
+      if (rareFixed) {
+        html += '<g class="pc-fixed-slot is-filled style-rainbow is-rare-seal" data-fixed-seal="' + fixedSeal + '" transform="translate(' + PC_FIXED_SEAL.x + ' ' + PC_FIXED_SEAL.y + ') rotate(' + PC_FIXED_SEAL.rot + ')" aria-label="右下角固定火漆印：' + rareFixed.name + ' · 稀有款">' +
+          '<circle r="52" cx="2" cy="3" fill="#0B2433" opacity=".24"/><circle r="50" fill="#FFF9EC" opacity=".95" stroke="#D8A64C" stroke-width="3"/><circle r="45.8" fill="none" stroke="#D8A64C" stroke-opacity=".68" stroke-width="1.2" stroke-dasharray="3 4"/>' +
+          '<image href="' + rareFixed.img + '" x="-48" y="-48" width="96" height="96" preserveAspectRatio="xMidYMid meet"/></g>';
+      } else {
+        var fw = WINDOW_BY_ID[fixedSeal];
+        var fsStyle = chosenStyle('seal', fixedSeal), fsCol = fsStyle === 'purple' ? '#9A76E8' : (fsStyle === 'gold' ? '#D7A13D' : '#E8B65A');
+        html += '<g class="pc-fixed-slot is-filled style-' + fsStyle + '" data-fixed-seal="' + fixedSeal + '" transform="translate(' + PC_FIXED_SEAL.x + ' ' + PC_FIXED_SEAL.y + ') rotate(' + PC_FIXED_SEAL.rot + ')" aria-label="右下角固定火漆印：' + (fw ? fw.season + ' · ' + fw.name : '') + ' · ' + qualityShort(fsStyle) + '">' +
+          '<circle r="52" cx="2" cy="3" fill="#0B2433" opacity=".24"/><circle r="50" fill="' + (fsStyle === 'purple' ? '#F3E8FF' : (fsStyle === 'gold' ? '#FFF1C1' : '#FFF9EC')) + '" opacity=".95" stroke="' + fsCol + '" stroke-width="' + (fsStyle === 'blue' ? '2' : '3') + '"/><circle r="45.8" fill="none" stroke="' + fsCol + '" stroke-opacity=".58" stroke-width="1.2" stroke-dasharray="3 4"/>' +
+          '<image href="' + sealData(fixedSeal, fsStyle) + '" x="-44" y="-44" width="88" height="88" preserveAspectRatio="xMidYMid meet"/></g>';
+      }
     } else {
       html += '<g class="pc-fixed-slot pc-seal-slot-empty" transform="translate(' + PC_FIXED_SEAL.x + ' ' + PC_FIXED_SEAL.y + ') rotate(' + PC_FIXED_SEAL.rot + ')"><circle r="50" fill="#FFF9EC" fill-opacity=".32" stroke="#102B36" stroke-width="1.5" stroke-dasharray="4 4"/><text y="4" text-anchor="middle" font-family="Noto Serif SC,Songti SC,serif" font-size="12" font-weight="700" fill="#102B36" opacity=".62">固定火漆印位</text></g>';
     }
@@ -1305,33 +1473,56 @@
       var selected = state.postcard.selected === it.uid, d = pcItemDimensions(it);
       html += pcTextMarkup(it, d, selected);
     });
+    // v30：二维码、网站名称/标语及底框不在贴纸明信片面板显示；只在savePostcardImage导出克隆里附加（见postcardExportMark）
     var selNow = state.postcard.selected ? findPcItem(state.postcard.selected) : null;
     if (selNow) html += pcFrameMarkup(selNow);
     html += '</g>';
     return html;
   }
+    // v30：仅保存PNG时追加。整体缩小3倍(以左下边距为基准点)，标题/标语/底框整组opacity=.55，二维码不透明以保证可扫。
+  function postcardExportMark() {
+    var qrSrc = BRAND.qr || (window.CUIHUI_BRAND_DATA && window.CUIHUI_BRAND_DATA.qr) || 'assets/img/postcard-qr.png';
+    var sloganLines = BRAND.sloganLines || ['把校园的风景与文脉，', '贴成一封可以寄走的信。'];
+    return '<g class="pc-site-mark pc-export-only" data-pc-site-mark pointer-events="none" aria-label="网站标识：' + escXml(BRAND.siteName) + '，' + escXml(BRAND.slogan) + '" transform="translate(24 486) scale(0.3333333333) translate(-24 -486)">' +
+      '<g class="pc-site-copy-frame" opacity=".55">' +
+        '<rect x="211" y="326" width="493" height="132" rx="18" fill="url(#pcBrandFade)"/>' +
+        '<text class="pc-site-name" x="229" y="374" font-family="Noto Serif SC,Songti SC,STSong,serif" font-size="42" font-weight="900" letter-spacing="3.5" fill="#102B36">' + escXml(BRAND.siteName) + '</text>' +
+        '<text class="pc-site-slogan" x="230" y="409" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="17.5" font-weight="600" letter-spacing=".4" fill="#173D4A">' + escXml(sloganLines[0]) + '</text>' +
+        '<text class="pc-site-slogan" x="230" y="435" font-family="Noto Sans SC,PingFang SC,sans-serif" font-size="17.5" font-weight="600" letter-spacing=".4" fill="#173D4A">' + escXml(sloganLines[1]) + '</text>' +
+        '<g class="pc-site-rule" opacity=".77"><path d="M230 385 H302" stroke="#8C733F" stroke-width="1.5" stroke-linecap="round"/><circle cx="313" cy="385" r="2.2" fill="#A98948"/><circle cx="324" cy="385" r="1.4" fill="#A98948"/></g>' +
+      '</g>' +
+      '<image class="pc-site-qr" href="' + qrSrc + '" x="24" y="309" width="175" height="177" preserveAspectRatio="xMidYMid meet"/>' +
+    '</g>';
+  }
   function renderDiySidebar() {
     var owned = ownedStickerIds();
     var cs = $('#diyCountStickers'), cb = $('#diyCountBoards'), ce = $('#diyCountSeals');
-    if (cs) cs.textContent = owned.length + ' / 10'; if (cb) cb.textContent = state.scenery.saved.length + ' / 4'; if (ce) ce.textContent = ownedSealIds().length + ' / 4';
+    if (cs) cs.textContent = owned.length + ' / ' + STICKERS.length; if (cb) cb.textContent = state.scenery.saved.length + ' / 4'; if (ce) ce.textContent = ownedSealIds().length + ' / 4';
     $$('.diy-tab').forEach(function (b) { var on = b.dataset.diyTab === state.postcard.bagTab; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     var bag = $('#diyBagBody'), html = '';
     if (state.postcard.bagTab === 'stickers') {
-      html = owned.length ? '<div class="diy-mini-grid">' + STICKERS.filter(function (s) { return owned.indexOf(s.id) >= 0; }).map(function (s) { return '<button class="diy-mini is-sticker" type="button" data-pc-drag="sticker" data-asset="' + s.id + '" title="拖到明信片，或点一下添加"><img src="' + s.img + '" alt="' + s.name + '" draggable="false"><span>' + s.name + '</span></button>'; }).join('') + '</div>' : '<div class="diy-empty"><b>贴纸还未收集</b><span>去第 03 章完成文化建设互动，贴纸会装进这里。</span></div>';
-      var hint = $('#diyBagHint'); if (hint) hint.textContent = '已收集 ' + owned.length + ' / 10 枚贴纸，可拖到明信片，也可点右侧物品栏。';
+      html = owned.length ? '<div class="diy-mini-grid">' + STICKERS.filter(function (s) { return owned.indexOf(s.id) >= 0; }).map(function (s) { var sty = chosenStyle('sticker', s.id); return '<button class="diy-mini is-sticker style-' + sty + '" type="button" data-pc-drag="sticker" data-asset="' + s.id + '" title="拖到明信片，或点一下添加"><img src="' + stickerHref(s.id, sty) + '" alt="' + s.name + ' ' + qualityShort(sty) + '" draggable="false"><span>' + s.name + '</span></button>'; }).join('') + '</div>' : '<div class="diy-empty"><b>贴纸还未收集</b><span>去第 03 章完成文化建设互动，贴纸会装进这里。</span></div>';
+      var hint = $('#diyBagHint'); if (hint) hint.textContent = '已收集 ' + owned.length + ' / ' + STICKERS.length + ' 枚贴纸（含金辉限定），可拖到明信片，也可点右侧物品栏。';
     } else if (state.postcard.bagTab === 'boards') {
-      if (state.scenery.saved.length) html = '<div class="diy-board-list">' + state.scenery.saved.map(function (b) { var on = state.postcard.backgroundId === b.id; return '<button class="diy-board-pick' + (on ? ' is-active' : '') + '" type="button" data-diy-board="' + b.id + '"><img src="' + b.img + '" alt="' + b.label + ' 背景板小样"><span><b>' + b.label + '</b><em>' + (on ? '当前明信片底图' : '点一下设为底图') + '</em></span></button>'; }).join('') + '</div>'; else html = '<div class="diy-empty"><b>还没有背景板</b><span>去第 01 章点亮六处城院风物并保存，就能得到背景板。</span></div>';
-      var hint2 = $('#diyBagHint'); if (hint2) hint2.textContent = '已保存 ' + state.scenery.saved.length + ' / 4 张背景板，点选即可换底图（可随时换回素纸）。';
+      var rareOwnedList = RARE_BGS.filter(function (r) { return GACHA && GACHA.rareOwned(r.id); });
+      var boardList = state.scenery.saved.concat(rareOwnedList);
+      if (boardList.length) html = '<div class="diy-board-list">' + boardList.map(function (b) { var on = state.postcard.backgroundId === b.id, rare = !!b.sub && !b.season; return '<button class="diy-board-pick' + (on ? ' is-active' : '') + (rare ? ' is-rare style-' + (b.quality || 'rainbow') : '') + '" type="button" data-diy-board="' + b.id + '"><img src="' + b.img + '" alt="' + (rare ? b.label : b.label + ' 背景板小样') + '"><span><b>' + (rare ? '稀有 · ' + b.label : b.label) + '</b><em>' + (on ? '当前明信片底图' : '点一下设为底图') + '</em></span></button>'; }).join('') + '</div>'; else html = '<div class="diy-empty"><b>还没有背景板</b><span>去第 01 章点亮六处城院风物并保存，就能得到背景板。</span></div>';
+      var hint2 = $('#diyBagHint'); if (hint2) hint2.textContent = '已保存 ' + state.scenery.saved.length + ' / 4 张普通背景板，稀有背景板 ' + rareOwnedList.length + ' / ' + RARE_BGS.length + '；点选即可换底图（可随时换回素纸）。';
     } else {
       var got = ownedSealIds(), fixed = pcOwnedSealId();
-      html = got.length ? '<div class="diy-seal-list">' + F.WINDOWS.filter(function (w) { return got.indexOf(w.id) >= 0; }).map(function (w) { var on = fixed === w.id; return '<button class="diy-seal-pick' + (on ? ' is-active' : '') + '" type="button" data-diy-seal="' + w.id + '" aria-pressed="' + (on ? 'true' : 'false') + '"><img src="' + sealData(w.id) + '" alt="' + w.season + ' ' + w.name + ' 圆形窗景火漆印"><span><b>' + w.season + ' · ' + w.name + '</b><em>' + (on ? '右下固定位 · 使用中' : '点此固定到右下角') + '</em></span></button>'; }).join('') + '</div>' : '<div class="diy-empty"><b>还没有圆形窗景火漆印</b><span>去第 02 章点亮左右窗签，收下四时窗景的圆形静帧。</span></div>';
+      html = got.length ? '<div class="diy-seal-list">' + F.WINDOWS.filter(function (w) { return got.indexOf(w.id) >= 0; }).map(function (w) { var on = fixed === w.id, sty = chosenStyle('seal', w.id); return '<button class="diy-seal-pick style-' + sty + (on ? ' is-active' : '') + '" type="button" data-diy-seal="' + w.id + '" aria-pressed="' + (on ? 'true' : 'false') + '"><img src="' + sealData(w.id, sty) + '" alt="' + w.season + ' ' + w.name + ' ' + qualityShort(sty) + '圆形窗景火漆印"><span><b>' + w.season + ' · ' + w.name + ' · ' + qualityShort(sty) + '</b><em>' + (on ? '右下固定位 · 使用中' : '点此固定到右下角') + '</em></span></button>'; }).join('') + '</div>' : '<div class="diy-empty"><b>还没有圆形窗景火漆印</b><span>去第 02 章沿窗景外圈虚线滑动，剪下四时窗景的圆形静帧。</span></div>';
+      var rareSealGot = RARE_SEALS.filter(function (r) { return GACHA && GACHA.rareOwned(r.id); });
+      if (rareSealGot.length) {
+        var rareSealButtons = rareSealGot.map(function (r) { var on = fixed === r.id; return '<button class="diy-seal-pick style-rainbow is-rare-seal' + (on ? ' is-active' : '') + '" type="button" data-diy-seal="' + r.id + '" aria-pressed="' + (on ? 'true' : 'false') + '"><img src="' + r.img + '" alt="' + r.name + ' 稀有款"><span><b>稀有 · ' + r.label + '</b><em>' + (on ? '右下固定位 · 使用中' : '点此固定到右下角') + '</em></span></button>'; }).join('');
+        html = got.length ? html.replace(/<\/div>$/, rareSealButtons + '</div>') : '<div class="diy-seal-list">' + rareSealButtons + '</div>';
+      }
       var hint3 = $('#diyBagHint'); if (hint3) hint3.textContent = '火漆印固定显示在明信片右下角；这里只更换使用哪一枚已收集的印。';
     }
     if (bag) bag.innerHTML = html;
     var shelf = $('#pcItemShelf'); if (!shelf) return;
-    var sh = '<div class="shelf-label"><b>文化贴纸</b><span>' + owned.length + ' / 10 可拖拽</span></div>';
+    var sh = '<div class="shelf-label"><b>文化贴纸 · 含金辉限定</b><span>' + owned.length + ' / ' + STICKERS.length + ' 可拖拽</span></div>';
     if (owned.length) {
-      sh += '<div class="pc-shelf-grid">' + STICKERS.filter(function (s) { return owned.indexOf(s.id) >= 0; }).map(function (s) { return '<button class="pc-shelf-tile" type="button" data-pc-drag="sticker" data-asset="' + s.id + '" title="按住拖到明信片 · ' + s.name + '"><img src="' + s.img + '" alt="' + s.name + '" draggable="false"><span>' + s.name + '</span></button>'; }).join('') + '</div>';
+      sh += '<div class="pc-shelf-grid">' + STICKERS.filter(function (s) { return owned.indexOf(s.id) >= 0; }).map(function (s) { var sty = chosenStyle('sticker', s.id); return '<button class="pc-shelf-tile style-' + sty + '" type="button" data-pc-drag="sticker" data-asset="' + s.id + '" title="按住拖到明信片 · ' + s.name + ' · ' + qualityShort(sty) + '"><img src="' + stickerHref(s.id, sty) + '" alt="' + s.name + ' ' + qualityShort(sty) + '" draggable="false"><span>' + s.name + '</span></button>'; }).join('') + '</div>';
     } else sh += '<div class="shelf-empty">完成 03 文化建设互动，收集到的文化贴纸会出现在这里。</div>';
     sh += '<div class="shelf-label"><b>默认文字纸条</b><span>3 种 · 可拖 · 可编辑</span></div><div class="pc-text-presets">' + TEXT_PRESETS.map(function (p) { return '<button class="pc-text-preset" type="button" data-pc-drag="text" data-asset="' + p.id + '" title="按住拖到明信片 · ' + p.label + '"><i>' + p.label + '</i><span>' + p.text + '</span><em>＋</em></button>'; }).join('') + '</div>';
     shelf.innerHTML = sh;
@@ -1366,7 +1557,7 @@
     var uid = 'pc-' + (++state.postcard.seq);
     var x = typeof dropX === 'number' ? clamp(dropX, 45, PC_W - 45) : 400 + ((n * 53) % 150) - 75;
     var y = typeof dropY === 'number' ? clamp(dropY, 45, PC_H - 45) : 250 + ((n * 37) % 110) - 55;
-    var it = { uid: uid, kind: 'sticker', assetId: assetId, x: x, y: y, size: size, rot: [-6, 5, -3, 8, -8, 4, -2, 7][n % 8] };
+    var it = { uid: uid, kind: 'sticker', assetId: assetId, style: chosenStyle('sticker', assetId), x: x, y: y, size: size, rot: [-6, 5, -3, 8, -8, 4, -2, 7][n % 8] };
     state.postcard.items.push(it); state.postcard.selected = uid;
     return it;
   }
@@ -1380,15 +1571,24 @@
     return it;
   }
   function useBagBoard(id) {
-    var b = state.scenery.saved.filter(function (x) { return x.id === id; })[0]; if (!b) return;
+    var b = state.scenery.saved.filter(function (x) { return x.id === id; })[0];
+    if (!b) { var rb = rareBg(id); if (rb && GACHA && GACHA.rareOwned(rb.id)) b = rb; }
+    if (!b) return;
     state.postcard.backgroundId = id; closeBag(); renderPostcard();
     if (state.page !== 'postcard') goPage('postcard');
     toast('已把「' + b.label + '」设为明信片背景，再挑些火漆印或贴纸吧');
   }
   function useBagCollectible(kind, assetId) {
-    var allowed = kind === 'seal' ? !!state.windows.done[assetId] : ownedStickerIds().indexOf(assetId) >= 0;
+    var rareSealChoice = kind === 'seal' ? rareSealById(assetId) : null;
+    var allowed = kind === 'seal' ? (ownedSealIds().indexOf(assetId) >= 0 || !!(rareSealChoice && GACHA && GACHA.rareOwned(assetId))) : ownedStickerIds().indexOf(assetId) >= 0;
     if (!allowed) return;
     if (kind === 'seal') {
+      if (rareSealChoice) {
+        state.postcard.sealId = assetId; closeBag();
+        if (state.page !== 'postcard') goPage('postcard'); else renderPostcard();
+        toast('已把「' + rareSealChoice.name + '」设为右下角固定火漆印');
+        return;
+      }
       // v16：火漆印不再自由拖动，而是换用右下角固定印位里的圆形窗景印
       state.postcard.sealId = assetId; closeBag();
       if (state.page !== 'postcard') goPage('postcard'); else renderPostcard();
@@ -1484,7 +1684,7 @@
       postPage.addEventListener('click', function (e) {
         var dt = e.target.closest('[data-diy-tab]'); if (dt) { state.postcard.bagTab = dt.dataset.diyTab; renderDiySidebar(); return; }
         var bd = e.target.closest('[data-diy-board]'); if (bd) { state.postcard.backgroundId = bd.dataset.diyBoard; sound('paper'); renderPostcard(); toast('已从左侧背包换上背景板'); return; }
-        var ds = e.target.closest('[data-diy-seal]'); if (ds) { state.postcard.sealId = ds.dataset.diySeal; sound('stamp'); renderPostcard(); var ww = WINDOW_BY_ID[ds.dataset.diySeal]; toast('右下角固定火漆印已换为「' + (ww ? ww.season + ' · ' + ww.name : '') + '」'); return; }
+        var ds = e.target.closest('[data-diy-seal]'); if (ds) { state.postcard.sealId = ds.dataset.diySeal; sound('stamp'); renderPostcard(); var ww = WINDOW_BY_ID[ds.dataset.diySeal], rs = rareSealById(ds.dataset.diySeal); toast('右下角固定火漆印已换为「' + (rs ? rs.name : (ww ? ww.season + ' · ' + ww.name : '')) + '」'); return; }
       });
     }
     var txt = $('#pcTextInput');
@@ -1547,10 +1747,15 @@
     try {
       await preloadStickerAssets(); if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
       renderPostcard(); pcDrag = null;
-      var clone = pcSvg.cloneNode(true); clone.removeAttribute('id');
-      clone.querySelectorAll('.pc-transform,.pc-selection-frame,.pc-handle,.pc-seal-slot-empty').forEach(function (el) { el.remove(); });
-      clone.querySelectorAll('.is-selected').forEach(function (el) { el.classList.remove('is-selected'); });
-      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); clone.setAttribute('width', '1600'); clone.setAttribute('height', '1000');
+    var clone = pcSvg.cloneNode(true); clone.removeAttribute('id');
+    clone.querySelectorAll('.pc-transform,.pc-selection-frame,.pc-handle,.pc-seal-slot-empty').forEach(function (el) { el.remove(); });
+    clone.querySelectorAll('.is-selected').forEach(function (el) { el.classList.remove('is-selected'); });
+    // v30：只有导出克隆才附加网站二维码/站名/标语；移除会被它压住的旧底字，面板本身两者都不显示
+    clone.querySelectorAll('.pc-footer-under-watermark').forEach(function (el) { el.remove(); });
+    var wmHolder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    wmHolder.innerHTML = postcardExportMark();
+    if (wmHolder.firstElementChild) (clone.querySelector('g[clip-path]') || clone).appendChild(wmHolder.firstElementChild);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); clone.setAttribute('width', '1600'); clone.setAttribute('height', '1000');
       var xml = new XMLSerializer().serializeToString(clone);
       var img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml));
       var cv = document.createElement('canvas'); cv.width = 1600; cv.height = 1000; var ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, 1600, 1000);
@@ -1576,6 +1781,28 @@
       fb.setAttribute('aria-label', '返回校园导览地图');
     }
     fitStage();
+    // v26 · 初始化翠微卡包：共享窗景/贴纸/背景板收藏与款式；币与抽卡状态由gacha.js管理
+    if (GACHA) GACHA.init({
+      reduced: function () { return reduceMotion; },
+      baseIds: function (kind) { return kind === 'seal' ? baseSealIds() : baseStickerIds(); },
+      baseOwned: function (kind, id) { return kind === 'seal' ? !!state.windows.done[id] : baseStickerIds().indexOf(id) >= 0; },
+      catalog: function () {
+        return {
+          seals: F.WINDOWS.map(function (w) { return { kind: 'seal', id: w.id, name: w.season + ' · ' + w.name + ' 火漆印', sub: '圆形窗景火漆印 · 由该窗静帧制成', images: { blue: sealData(w.id, 'blue'), purple: sealData(w.id, 'purple'), gold: sealData(w.id, 'gold') } }; }),
+          stickers: STICKERS.filter(function (s) { return !s.goldOnly; }).map(function (s) { return { kind: 'sticker', id: s.id, name: s.name + ' 贴纸', sub: '城院文化贴纸', images: { blue: stickerHref(s.id, 'blue'), purple: stickerHref(s.id, 'purple') } }; }),
+          goldStickers: STICKERS.filter(function (s) { return s.goldOnly; }).map(function (s) { return { kind: 'sticker', id: s.id, name: s.name + ' 贴纸', sub: '金品质限定贴纸 · 金辉光泽', images: { gold: stickerHref(s.id, 'gold') } }; }),
+          boards: state.scenery.saved.map(function (b) { return { kind: 'board', id: b.id, name: '背景板 · ' + b.label, sub: '校园风景背景板 · 已收藏', img: b.img }; }),
+          rares: RARE_BGS.map(function (r) { return { kind: 'rare', id: r.id, label: r.label, quality: r.quality || 'rainbow', name: r.name, sub: r.sub + ' · 稀有背景板', img: r.img }; }).concat(RARE_SEALS.map(function (r) { return { kind: 'rareSeal', id: r.id, label: r.label, quality: 'rainbow', name: r.name, sub: r.sub + ' · 稀有火漆印', img: r.img }; }))
+        };
+      },
+      onChange: function () {
+        // 背包里换款后，已经贴到明信片上的同款贴纸也一起换肤，所见即所得
+        state.postcard.items.forEach(function (it) { if (it.kind === 'sticker' && ownedStickerIds().indexOf(it.assetId) >= 0) it.style = chosenStyle('sticker', it.assetId); });
+        updateChrome(); if (!bagLayer.hidden) renderBag(); if (state.page === 'postcard') renderPostcard();
+      },
+      toast: toast, sound: sound, haptic: haptic
+    });
+    window.CUIHUI_APP = { state: state, awardCoins: awardCoins, ownedSealIds: ownedSealIds, ownedStickerIds: ownedStickerIds, chosenStyle: chosenStyle, catalogRARE: RARE_BGS, catalogRARE_SEALS: RARE_SEALS, completeWindowCut: completeWindowCut, postcardExportMark: postcardExportMark };
     window.addEventListener('resize', fitStage);
     if (window.visualViewport) { window.visualViewport.addEventListener('resize', fitStage); window.visualViewport.addEventListener('scroll', fitStage); }
     window.addEventListener('orientationchange', function () { setTimeout(fitStage, 120); });
@@ -1621,7 +1848,7 @@
     $$('#dockNav .ticket').forEach(function (b) { b.addEventListener('click', function () { goPage(b.dataset.goto); }); });
     $('#restartBtn').addEventListener('click', function () { if (window.confirm('重新开始会清空已收集的背景板、火漆印、贴纸和明信片。确定重新开始吗？')) { state.busy = true; location.hash = 'cover'; location.reload(); } });
 
-    initSceneryControls(); renderScenery(); initSceneryFreeDrag(); renderWindows(); renderCulture(); initPostcard();
+    initSceneryControls(); renderScenery(); initSceneryFreeDrag(); initWindowCutControls(); renderWindows(); renderCulture(); initPostcard();
     if (EMBED) renderPostcard(); else renderPostcard();
     preloadStickerAssets().then(function () { if (state.page === 'postcard') renderPostcard(); });
 
@@ -1641,7 +1868,6 @@
       var del = e.target.closest('[data-del-board]'); if (del) { deleteSavedBoard(del.dataset.delBoard); return; }
       var use = e.target.closest('[data-apply-board]'); if (use) applySavedBoard(use.dataset.applyBoard);
     });
-    $('#winGallery').addEventListener('click', function (e) { var b = e.target.closest('[data-win-action]'); if (b) activateWindow(b.dataset.winAction, b); });
     var winPage = $('.page-windows'); if (winPage) winPage.addEventListener('click', function (e) { var tab = e.target.closest('[data-win-tab]'); if (tab) selectWinTab(tab.dataset.winTab); });
     initCultureCarousel(); initScratchControls();
     $('#openBag').addEventListener('click', function () { openBag(); });
@@ -1654,6 +1880,7 @@
       var bd = e.target.closest('[data-bag-board]'); if (bd) { useBagBoard(bd.dataset.bagBoard); return; }
       var sl = e.target.closest('[data-bag-seal]'); if (sl) { useBagCollectible('seal', sl.dataset.bagSeal); return; }
       var sk = e.target.closest('[data-bag-sticker]'); if (sk) { useBagCollectible('sticker', sk.dataset.bagSticker); return; }
+      var sty = e.target.closest('[data-bag-style]'); if (sty) { if (GACHA && GACHA.setChosen(sty.dataset.styleKind, sty.dataset.styleId, sty.dataset.bagStyle)) { sound('tick'); toast('已换上「' + qualityShort(sty.dataset.bagStyle) + '」· 明信片里再创作时会沿用这个款式'); } return; }
     });
     $('#rewardClose').addEventListener('click', closeReward);
     $('#rewardBagBtn').addEventListener('click', function () {

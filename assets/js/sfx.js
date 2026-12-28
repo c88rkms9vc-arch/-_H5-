@@ -1,5 +1,5 @@
 /* =====================================================================
-   翠微有信 v23 · 轻量交互音效（Web Audio 合成，无外部音频文件）
+   翠微有信 v32 · 轻量交互音效（Web Audio 合成，无外部音频文件；v28起增益2.50、四色独立音色）
    window.CUIHUI_SFX.play(name) / 所有按钮的通用点击反馈 / 可静音记忆
    ===================================================================== */
 (function () {
@@ -13,10 +13,10 @@
     if (!ctx) {
       try {
         ctx = new AC(); master = ctx.createGain();
-        // v23：在 v19（1.22）基础上再抬升约 +3.4dB 到 1.80；压缩门限抬高到 -12dB，让点击/收物等交互音更明显
-        master.gain.value = 1.80;
+        // v28：交互音效总增益由1.80提高到2.50（较v19原1.22约+6.2dB），门限-10dB/ratio3.2保留力度并控制叠加削波
+        master.gain.value = 2.50;
         var glue = ctx.createDynamicsCompressor ? ctx.createDynamicsCompressor() : null;
-        if (glue) { glue.threshold.value = -12; glue.knee.value = 18; glue.ratio.value = 3.5; glue.attack.value = .003; glue.release.value = .18; master.connect(glue); glue.connect(ctx.destination); }
+        if (glue) { glue.threshold.value = -10; glue.knee.value = 18; glue.ratio.value = 3.2; glue.attack.value = .003; glue.release.value = .18; master.connect(glue); glue.connect(ctx.destination); }
         else master.connect(ctx.destination);
       } catch (e) { return null; }
     }
@@ -66,7 +66,19 @@
     poi: function (t) { tone(t, 620, .065, 'sine', .034); tone(t + .04, 830, .06, 'triangle', .021); },
     camera: function (t) { noise(t, .085, .036, 'highpass', 2000, 900); tone(t + .09, 660, .085, 'sine', .032, 990); tone(t + .2, 990, .2, 'triangle', .028); },
     bag: function (t) { noise(t, .12, .024, 'highpass', 1700, 800); tone(t, 640, .07, 'triangle', .03, 880); },
-    map: function (t) { noise(t, .32, .022, 'bandpass', 400, 1600); tone(t + .08, 392, .17, 'sine', .027, 523); }
+    map: function (t) { noise(t, .32, .022, 'bandpass', 400, 1600); tone(t + .08, 392, .17, 'sine', .027, 523); },
+    gachaOpen: function (t) { noise(t, .22, .03, 'bandpass', 700, 2100); tone(t + .04, 523, .14, 'sine', .035, 784); tone(t + .12, 784, .2, 'triangle', .025, 1047); },
+    gachaToss: function (t) { noise(t, .46, .036, 'bandpass', 480, 1900); tone(t, 330, .25, 'triangle', .03, 560); tone(t + .34, 660, .15, 'sine', .03, 880); },
+    gachaStart: function (t) { noise(t, .09, .034, 'bandpass', 1100, 2500); tone(t, 660, .055, 'triangle', .026, 820); },
+    packshake: function (t) { noise(t, .065, .052, 'bandpass', 1650, 900); noise(t + .052, .07, .045, 'bandpass', 1250, 2100); noise(t + .105, .052, .037, 'highpass', 2400, 1200); tone(t + .028, 520, .075, 'triangle', .026, 390); tone(t + .09, 690, .068, 'sine', .022, 560); },
+    gachaZip: function (t) { noise(t, .042, .026, 'bandpass', 1550, 2700); tone(t, 740, .034, 'triangle', .015, 890); },
+    rarityBlue: function (t) { [988, 1319].forEach(function (f, i) { tone(t + i * .062, f, .2, 'sine', .038, f * 1.025); }); tone(t + .035, 660, .09, 'triangle', .018, 880); noise(t, .16, .012, 'highpass', 2800, 2000); },
+    rarityPurple: function (t) { [392, 494, 587, 784].forEach(function (f, i) { tone(t + i * .085, f, .38, i % 2 ? 'sine' : 'triangle', .043, f * 1.012); }); tone(t + .08, 196, .4, 'sine', .03, 247); noise(t + .06, .33, .012, 'bandpass', 1600, 2300); },
+    rarityGold: function (t) { tone(t, 196, .62, 'triangle', .05, 262); [659, 988, 1319, 1976].forEach(function (f, i) { tone(t + i * .072, f, .46, i % 2 ? 'triangle' : 'sine', .038, f * 1.015); }); tone(t + .22, 2637, .38, 'sine', .018); noise(t + .01, .5, .019, 'highpass', 3600, 2100); },
+    rarityRainbow: function (t) { [523, 659, 784, 1047, 1319, 1568, 2093].forEach(function (f, i) { tone(t + i * .066, f, .54, i % 2 ? 'triangle' : 'sine', .039, f * 1.025); }); [2637, 3136, 3951].forEach(function (f, i) { tone(t + .25 + i * .085, f, .45, 'sine', .02); }); noise(t + .02, .62, .024, 'highpass', 3400, 2600); },
+    rainbowReveal: function (t) { [392, 523, 659, 784, 988, 1319, 1568, 2093].forEach(function (f, i) { tone(t + i * .064, f, .58, i % 3 === 0 ? 'triangle' : 'sine', .038, f * 1.018); }); tone(t + .06, 130, .9, 'sine', .046, 196); noise(t + .04, .76, .026, 'highpass', 3000, 5200); },
+    gachaBurst: function (t) { noise(t, .55, .036, 'bandpass', 550, 3400); [523, 784, 1047, 1568].forEach(function (f, i) { tone(t + i * .055, f, .46, 'sine', .035); }); },
+    gachaCollect: function (t) { for (var i = 0; i < 4; i++) { noise(t + i * .085, .065, .037, 'bandpass', 1850 + i * 110, 1000); tone(t + i * .085 + .02, 600 + i * 70, .095, 'sine', .028, 900); } tone(t + .37, 784, .23, 'triangle', .032); }
   };
   function play(name) {
     if (muted) return false; var c = ensure(); if (!c) return false;
@@ -74,7 +86,6 @@
   }
   function genericName(el) {
     if (el.matches('.ticket,.mode-btn,.win-tab,.bag-tab,.diy-tabs button')) return 'tab';
-    if (el.matches('.win-action')) return 'window';
     if (el.matches('.sc-token,.cul-token,.ctrl-btn,[data-poi],.around-node,.poi,.b-poi')) return 'tick';
     return 'click';
   }

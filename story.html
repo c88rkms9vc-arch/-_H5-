@@ -11,9 +11,10 @@
 <meta name="description" content="《翠微有信》可收集的城院文化手账：拼贴校园风景收集背景板，点亮四时窗景收集火漆印，完成文化建设收集贴纸，最后在贴纸明信片上自由拼贴并保存自己的作品。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/css/style.css?v=24.0">
-<link rel="stylesheet" href="assets/css/route-fx.css?v=24.0">
-<link rel="stylesheet" href="assets/css/music.css?v=24.0">
+<link rel="stylesheet" href="assets/css/style.css?v=32.0">
+<link rel="stylesheet" href="assets/css/gacha.css?v=32.0">
+<link rel="stylesheet" href="assets/css/route-fx.css?v=32.0">
+<link rel="stylesheet" href="assets/css/music.css?v=32.0">
 </head>
 <body class="story-doc">
 <div class="viewport" id="viewport">
@@ -195,14 +196,50 @@
 
       </main>
 
+      <!-- v26 · 文化手账左下角固定入口：三包叠在一起的动态卡包，环绕星星 -->
+      <button class="gacha-entry" id="gachaEntry" type="button" aria-label="打开翠微卡包，当前有0枚翠微币" aria-haspopup="dialog" aria-controls="gachaLayer" data-sfx="gachaOpen">
+        <svg class="gacha-entry-art" viewBox="0 0 112 70" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="geRose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC1AD"/><stop offset="1" stop-color="#DE776C"/></linearGradient>
+            <linearGradient id="geTeal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9DE3D2"/><stop offset="1" stop-color="#338E8B"/></linearGradient>
+            <linearGradient id="geGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0AC"/><stop offset="1" stop-color="#EFA43E"/></linearGradient>
+          </defs>
+          <g class="ge-star"><path d="M0 -7 Q1.4 -1.4 7 0 Q1.4 1.4 0 7 Q-1.4 1.4 -7 0 Q-1.4 -1.4 0 -7Z" fill="#F7BF42" stroke="#8A5B16" stroke-width="1.1" transform="translate(15 12) rotate(12)"/></g>
+          <g class="ge-star"><path d="M0 -5 Q1 -1 5 0 Q1 1 0 5 Q-1 1 -5 0 Q-1 -1 0 -5Z" fill="#FFFFFF" stroke="#8A5B16" stroke-width="1" transform="translate(95 12) rotate(-16)"/></g>
+          <g class="ge-star"><path d="M0 -5 Q1 -1 5 0 Q1 1 0 5 Q-1 1 -5 0 Q-1 -1 0 -5Z" fill="#FFE588" stroke="#8A5B16" stroke-width="1" transform="translate(101 48) rotate(18)"/></g>
+          <g class="ge-star"><path d="M0 -4 Q.8 -.8 4 0 Q.8 .8 0 4 Q-.8 .8 -4 0 Q-.8 -.8 0 -4Z" fill="#F7BF42" stroke="#8A5B16" stroke-width=".9" transform="translate(13 58) rotate(-8)"/></g>
+          <g class="ge-pack ge-pack-l"><g transform="rotate(-17 29 43)">
+            <rect x="8" y="15" width="38" height="55" rx="6" fill="url(#geRose)" stroke="#102B36" stroke-width="2.6"/>
+            <path d="M9 21 H45 M9 63 H45" stroke="#9F4C48" stroke-width="1.2" stroke-dasharray="2 2" opacity=".7"/>
+            <rect x="14" y="26" width="25" height="3" rx="1.5" fill="#FFF4CC" opacity=".86"/><rect x="17" y="32" width="19" height="3" rx="1.5" fill="#FFF4CC" opacity=".58"/>
+            <circle cx="27" cy="47" r="9.5" fill="#FFE59A" stroke="#75402B" stroke-width="1.6"/><path d="M27 42 L29 46 L33 47 L29 48 L27 52 L25 48 L21 47 L25 46Z" fill="#A65240"/>
+          </g></g>
+          <g class="ge-pack ge-pack-r"><g transform="rotate(17 82 43)">
+            <rect x="66" y="15" width="38" height="55" rx="6" fill="url(#geTeal)" stroke="#102B36" stroke-width="2.6"/>
+            <path d="M67 21 H103 M67 63 H103" stroke="#1E6666" stroke-width="1.2" stroke-dasharray="2 2" opacity=".75"/>
+            <rect x="72" y="26" width="25" height="3" rx="1.5" fill="#EFFFF2" opacity=".88"/><rect x="75" y="32" width="19" height="3" rx="1.5" fill="#EFFFF2" opacity=".58"/>
+            <circle cx="85" cy="47" r="9.5" fill="#FFE59A" stroke="#1C5552" stroke-width="1.6"/><path d="M85 42 L87 46 L91 47 L87 48 L85 52 L83 48 L79 47 L83 46Z" fill="#267B75"/>
+          </g></g>
+          <g class="ge-pack ge-pack-c"><g>
+            <rect x="36" y="11" width="39" height="57" rx="6.5" fill="url(#geGold)" stroke="#102B36" stroke-width="2.7"/>
+            <path d="M37 17 H74 M37 62 H74" stroke="#996320" stroke-width="1.2" stroke-dasharray="2 2" opacity=".85"/>
+            <rect x="43" y="22" width="25" height="3" rx="1.5" fill="#FFFCE2" opacity=".9"/><rect x="46" y="28" width="19" height="3" rx="1.5" fill="#FFFCE2" opacity=".6"/>
+            <circle cx="55.5" cy="43.5" r="11" fill="#FFFBDF" stroke="#704816" stroke-width="1.8"/><text x="55.5" y="48.3" text-anchor="middle" font-family="Noto Serif SC,Songti SC,serif" font-size="15" font-weight="900" fill="#6B4017">翠</text>
+            <path d="M44 59 Q45.5 56 49 57.5 Q49.5 54 53 54.5 Q54.5 51.5 57 54.4 Q60.5 52.4 61.5 56 Q65 55.5 67 59Z" fill="#F9B956" opacity=".8"/>
+          </g></g>
+        </svg>
+        <span class="gacha-entry-copy"><b>翠微卡包</b><small>拆一袋好运 · LUCKY PACK</small></span>
+        <span class="gacha-entry-coin" aria-hidden="true"><i>翠</i><b id="gachaEntryCoins" data-gacha-coins>0</b></span>
+      </button>
+
       <footer class="dock bag-dock" id="dock">
         <button class="open-bag-btn" id="openBag" type="button" aria-label="从底部打开我的背包" aria-haspopup="dialog">
           <span class="bag-ico" aria-hidden="true">囊</span>
           <span class="open-bag-copy"><b>打开我的背包</b><small>MY COLLECTION</small></span>
-          <span class="open-bag-count"><b id="bagCount">0</b><i>/ 18</i></span>
+        <span class="open-bag-count"><b id="bagCount">0</b><i>/ 22</i></span>
           <span class="open-bag-arrow" aria-hidden="true">↑</span>
         </button>
-        <div class="dock-right"><span class="dock-progress" id="dockProgress">收集物 0 / 18</span></div>
+        <div class="dock-right"><span class="dock-progress" id="dockProgress">收集物 0 / 22</span></div>
       </footer>
 
       <div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -262,13 +299,26 @@
               <div class="scratch-meter-label"><span>刮开进度</span><b id="scratchPercent">0%</b></div>
               <div class="scratch-bar"><i id="scratchBar"></i><em aria-hidden="true"></em></div>
             </div>
-            <p class="scratch-status" id="scratchStatus">按住并拖动涂层，刮开 90% 就解锁完整海报</p>
+        <p class="scratch-status" id="scratchStatus">按住并拖动涂层，刮开 80% 就解锁完整海报</p>
             <div class="scratch-reward" id="scratchReward">
               <span>海报奖励</span><div id="scratchStickerRow"></div>
             </div>
             <button class="scratch-claim" id="scratchClaim" type="button" hidden>收下海报与贴纸 →</button>
           </div>
         </div>
+      </div>
+
+      <!-- v26 · 翠微卡包：全屏半透明抽卡弹窗；抛出卡包 → 展开面板 → 四色光开袋 → 物品抛出 -->
+      <div class="gacha-layer" id="gachaLayer" hidden>
+        <div class="gacha-backdrop" aria-hidden="true"></div>
+        <div class="gacha-toss" id="gachaToss" aria-hidden="true"></div>
+        <section class="gacha-panel" id="gachaPanel" role="dialog" aria-modal="true" aria-labelledby="gachaTitle" aria-label="翠微卡包抽卡界面">
+          <div id="gachaContent"></div>
+          <!-- v27 · 抽象获取记录窗口：由gacha.js动态填充，只在点击头部“获取记录”时出现 -->
+          <div class="gacha-history-overlay" id="gachaHistoryOverlay" hidden></div>
+        </section>
+        <!-- v28 · 抽到彩色品质时单独弹出的稀有宝物展示窗 -->
+        <div class="rainbow-reveal" id="rainbowReveal" hidden></div>
       </div>
 
       <!-- 获得收集物提示 -->
@@ -292,7 +342,7 @@
         <section class="bag-panel" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
           <header class="bag-head">
             <div><p class="bag-kicker">MY COLLECTION · 我的收集物</p><h2 id="bagTitle">翠微背包</h2></div>
-            <div class="bag-total"><b id="bagOwned">0</b><span>/ 18</span><small>已收集</small></div>
+        <div class="bag-total"><b id="bagOwned">0</b><span>/ 22</span><small>已收集</small></div>
             <button class="bag-close" id="bagClose" type="button" aria-label="关闭背包">×</button>
           </header>
           <div class="bag-tabs" role="tablist" aria-label="背包分类">
@@ -317,13 +367,17 @@
   </div>
 </div>
 
-<script src="assets/js/bgm.js?v=24.0"></script>
-<script src="assets/js/sfx.js?v=24.0"></script>
-<script src="assets/js/route-fx.js?v=24.0"></script>
-<script src="assets/js/flat.js?v=24.0"></script>
-<script src="assets/js/culture-assets.js?v=24.0"></script>
-<script src="assets/js/scenery-art.js?v=24.0"></script>
-<script src="assets/js/poster-art.js?v=24.0"></script>
-<script src="assets/js/app.js?v=24.0"></script>
+<script src="assets/js/bgm.js?v=32.0"></script>
+<script src="assets/js/sfx.js?v=32.0"></script>
+<script src="assets/js/route-fx.js?v=32.0"></script>
+<script src="assets/js/flat.js?v=32.0"></script>
+ <script src="assets/js/gacha-assets.js?v=32.0"></script>
+ <!-- v29 · 明信片固定网站标识（内嵌用户二维码原PNG与网站名称/标语） -->
+ <script src="assets/js/brand-assets.js?v=32.0"></script>
+<script src="assets/js/gacha.js?v=32.0"></script>
+<script src="assets/js/culture-assets.js?v=32.0"></script>
+<script src="assets/js/scenery-art.js?v=32.0"></script>
+<script src="assets/js/poster-art.js?v=32.0"></script>
+<script src="assets/js/app.js?v=32.0"></script>
 </body>
 </html>
