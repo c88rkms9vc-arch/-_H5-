@@ -31,18 +31,21 @@
     var flights = imgs.map(function (img) { return { src: img.src, r: img.getBoundingClientRect() }; }).filter(function (x) { return x.src && x.r.width; });
     var tr = btn.getBoundingClientRect(); m.hidden = true;
     if (!flights.length || !tr.width) return;
+    var turned = document.body.classList.contains('is-portrait-board'), baseRot = turned ? 90 : 0;
     flights.forEach(function (f, i) {
       var r = f.r, fly = document.createElement('img'); fly.className = 'map-reward-fly'; fly.src = f.src; fly.alt = '';
-      fly.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;object-fit:contain;border-radius:50%;z-index:380;pointer-events:none;filter:drop-shadow(0 7px 7px rgba(16,43,54,.28));will-change:transform,opacity';
+      // v43：竖屏横版画板中弹窗随页面转90°，取图时用旋转后的中心/宽高还原其未旋转尺寸，飞行起点图像也与页面方向一致。
+      var fw = turned ? r.height : r.width, fh = turned ? r.width : r.height, fl = r.left + r.width * .5 - fw * .5, ft = r.top + r.height * .5 - fh * .5;
+      fly.style.cssText = 'position:fixed;left:' + fl + 'px;top:' + ft + 'px;width:' + fw + 'px;height:' + fh + 'px;object-fit:contain;border-radius:50%;z-index:380;pointer-events:none;filter:drop-shadow(0 7px 7px rgba(16,43,54,.28));will-change:transform,opacity';
       document.body.appendChild(fly);
       var dx = tr.left + tr.width * .5 - (r.left + r.width * .5), dy = tr.top + tr.height * .55 - (r.top + r.height * .5);
       var duration = 760 + i * 100, anim;
       try {
         anim = fly.animate([
-          { transform: 'translate3d(0,0,0) scale(1) rotate(0deg)', opacity: 1 },
-          { transform: 'translate3d(' + (dx * .32) + 'px,' + (dy * .28 - 92) + 'px,0) scale(.82) rotate(' + (i ? -42 : 38) + 'deg)', opacity: 1, offset: .38 },
-          { transform: 'translate3d(' + (dx * .72) + 'px,' + (dy * .67 - 55) + 'px,0) scale(.48) rotate(' + (i ? 188 : 246) + 'deg)', opacity: 1, offset: .72 },
-          { transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(.12) rotate(' + (i ? 352 : 396) + 'deg)', opacity: .32 }
+          { transform: 'translate3d(0,0,0) scale(1) rotate(' + baseRot + 'deg)', opacity: 1 },
+          { transform: 'translate3d(' + (dx * .32) + 'px,' + (dy * .28 - 92) + 'px,0) scale(.82) rotate(' + (baseRot + (i ? -42 : 38)) + 'deg)', opacity: 1, offset: .38 },
+          { transform: 'translate3d(' + (dx * .72) + 'px,' + (dy * .67 - 55) + 'px,0) scale(.48) rotate(' + (baseRot + (i ? 188 : 246)) + 'deg)', opacity: 1, offset: .72 },
+          { transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(.12) rotate(' + (baseRot + (i ? 352 : 396)) + 'deg)', opacity: .32 }
         ], { duration: duration, delay: i * 90, easing: 'cubic-bezier(.2,.66,.2,1)', fill: 'forwards' });
       } catch (e) { setTimeout(function () { fly.remove(); }, i * 90 + duration); return; }
       var done = function () {
