@@ -1,0 +1,129 @@
+/* ===== v33 extras: dynamic page pattern, coin asset, map treasure, ghost guide ===== */
+@keyframes v33BgLoop{from{background-position-x:0}to{background-position-x:-986.25px}}
+/* v38：旧镜像纹样素材已删除，该装饰伪元素永久停用（真实背景带由.v34-bg-conveyor负责，首页cover隐藏）。 */
+@media (prefers-reduced-motion:reduce){.artboard::before{animation:none}}
+.gh-coin{background:none!important;border:0!important;box-shadow:none!important;object-fit:contain;border-radius:0!important;color:transparent!important}
+.gh-coin.is-big{width:78px!important;height:78px!important}
+.gacha-brand-mark{background:rgba(255,255,255,.45)!important}
+.coin-orb{background:none!important;border-color:rgba(16,43,54,.25)!important;box-shadow:none!important}
+/* map treasure drops */
+.map-drop-object{position:absolute;left:0;top:0;z-index:70;pointer-events:none;will-change:transform;filter:drop-shadow(0 9px 6px rgba(16,43,54,.28));transition:opacity .45s,filter .45s}
+.map-drop-object img{display:block;width:100%;height:100%;object-fit:contain;border-radius:50%}
+.map-drop-board4 img{border-radius:12px;border:3px solid #FFF6D8;object-fit:cover}
+.map-drop-object.is-picked{opacity:0;filter:drop-shadow(0 0 0 transparent);}
+.map-reward-modal{position:fixed;inset:0;z-index:320;display:grid;place-items:center;background:rgba(8,27,36,.62);backdrop-filter:blur(5px);padding:20px}
+.map-reward-modal[hidden]{display:none}
+.map-reward-card{position:relative;width:min(620px,92vw);padding:30px 34px 25px;border:3px solid #102B36;border-radius:28px;background:linear-gradient(155deg,#FFFDF4,#FBF2D8);box-shadow:9px 10px 0 rgba(16,43,54,.23),0 24px 70px rgba(0,0,0,.35);color:#163D45;text-align:center;font-family:var(--sans,"Noto Sans SC",sans-serif)}
+.map-reward-kicker{margin:0 0 8px;color:#92702D;font-size:10px;font-weight:800;letter-spacing:.14em}
+.map-reward-card h2{margin:0 0 16px;font:900 30px/1.3 var(--serif,"Noto Serif SC",serif);color:#163D45}
+.map-reward-items{display:flex;gap:18px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.map-reward-item{width:150px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.map-reward-item img{width:115px;height:115px;object-fit:contain;border-radius:50%;background:radial-gradient(circle,#FFF7D9,#F6DFAD);box-shadow:0 4px 0 rgba(16,43,54,.12);padding:5px}
+.map-reward-item:has(img[alt="荷风同舟"]) img{border-radius:14px;height:91px;object-fit:cover}
+.map-reward-item b{font:800 15px var(--serif);color:#5D431C}.map-reward-item small{font-size:10px;color:#8C6B34}
+.map-reward-note{font-size:12.5px;line-height:1.7;color:#50676B;margin:15px 0 16px}
+.map-reward-close{position:absolute;right:15px;top:13px;width:38px;height:38px;border-radius:50%;border:2px solid #102B36;background:#FFFDF4;color:#102B36;font-size:24px;cursor:pointer}
+.map-reward-ok{border:2px solid #102B36;border-radius:99px;padding:10px 24px;background:linear-gradient(135deg,#FFE99B,#F6C563);color:#173D46;font:800 14px var(--serif);cursor:pointer;box-shadow:0 4px 0 rgba(16,43,54,.2)}
+/* ghost guide */
+.ghost-guide{position:fixed;left:0;top:0;z-index:260;pointer-events:none;opacity:0;filter:drop-shadow(0 4px 5px rgba(10,35,45,.28));will-change:transform}
+.ghost-guide.is-on{opacity:.58}
+.ghost-guide svg{display:block;width:62px;height:78px;overflow:visible}
+.ghost-guide .ghost-label{position:absolute;left:50px;top:35px;white-space:nowrap;padding:4px 10px;border-radius:99px;background:rgba(16,43,54,.82);color:#FFF4D0;font:700 11px var(--sans,"Noto Sans SC",sans-serif);letter-spacing:.05em}
+.ghost-guide[data-mode="tap"] svg{animation:v33GhostTap 1.9s ease-in-out infinite}
+.ghost-guide[data-mode="drag"] svg{animation:v33GhostDrag 3.2s ease-in-out infinite}
+.ghost-guide[data-mode="scratch"] svg{animation:v33GhostScratch 2.6s ease-in-out infinite}
+.ghost-guide[data-mode="circle"] svg{animation:v33GhostCircle 3.2s linear infinite}
+@keyframes v33GhostTap{0%,12%{opacity:0;transform:translate(18px,12px) rotate(-10deg)}25%{opacity:1;transform:translate(0,0) rotate(-10deg)}42%{transform:translate(0,10px) scale(.94,.9)}56%{transform:translate(0,-2px)}74%,100%{opacity:0;transform:translate(0,-24px) rotate(-10deg)}}
+@keyframes v33GhostDrag{0%,8%{opacity:0;transform:translate(-68px,18px) rotate(-12deg)}18%,76%{opacity:1;transform:translate(68px,-8px) rotate(-8deg)}86%,100%{opacity:0;transform:translate(68px,-8px) rotate(-8deg)}}
+@keyframes v33GhostScratch{0%{opacity:0;transform:translate(-74px,-30px) rotate(-18deg)}12%{opacity:1}25%{transform:translate(66px,-12px) rotate(-22deg)}46%{transform:translate(-58px,26px) rotate(-15deg)}66%{transform:translate(68px,34px) rotate(-24deg)}84%{opacity:1;transform:translate(-30px,0) rotate(-16deg)}100%{opacity:0;transform:translate(-74px,-30px)}}
+@keyframes v33GhostCircle{0%{transform:translate(-4px,-82px) rotate(0)}25%{transform:translate(74px,-10px) rotate(25deg)}50%{transform:translate(0,58px) rotate(55deg)}75%{transform:translate(-74px,-8px) rotate(80deg)}100%{transform:translate(-4px,-82px) rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){.ghost-guide{display:none!important}}
+/* coin toss into gacha pack */
+.v33-coin-toss{position:fixed;z-index:340;pointer-events:none;width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 4px 4px rgba(16,43,54,.25))}
+.v33-coin-hit{animation:v33PackBounce .44s cubic-bezier(.2,.9,.3,1.3)!important}
+@keyframes v33PackBounce{0%,100%{filter:none}35%{filter:brightness(1.18) drop-shadow(0 0 14px #FFE190);transform:translateY(-5px) scale(1.035)}}
+/* ===== v33 gacha paper-style theme (统一暖米纸+墨绿+金) ===== */
+.gacha-backdrop{background:rgba(8,29,38,.55)!important;backdrop-filter:blur(7px)}
+.gacha-panel{background:radial-gradient(ellipse at 42% 0,rgba(234,170,76,.24),transparent 48%),radial-gradient(ellipse at 92% 91%,rgba(83,155,142,.22),transparent 44%),linear-gradient(150deg,#FFFDF2,#FBF2D9 55%,#F6E9C8)!important;color:#173D45!important;border-color:#102B36!important;box-shadow:0 25px 80px rgba(0,0,0,.42),inset 0 0 0 1px rgba(255,255,255,.8),8px 8px 0 rgba(16,43,54,.23)!important}
+.gacha-panel::before{border-color:rgba(16,43,54,.22)!important}
+.gacha-head{border-bottom-color:rgba(16,43,54,.16)!important;background:linear-gradient(90deg,rgba(232,163,61,.16),transparent 66%)!important}
+.gacha-head h2{color:#173D45!important}.gacha-kicker,.gh-eyebrow{color:#896727!important}.gacha-kicker{font-weight:800}
+.gacha-brand-mark{background:#FFF9E5!important;border-color:#C99B4A!important}
+.gacha-history-btn,.gacha-wallet{background:#FFFDF4!important;color:#173D45!important;border-color:rgba(16,43,54,.28)!important;box-shadow:2px 3px 0 rgba(16,43,54,.1)}
+.gacha-history-btn{color:#173D45!important}.gacha-wallet small{color:#6A7773!important}.gacha-close{color:#173D45!important}
+.gacha-wallet-big{background:linear-gradient(160deg,rgba(255,253,244,.93),rgba(247,232,196,.84))!important;border-color:rgba(16,43,54,.24)!important;box-shadow:3px 4px 0 rgba(16,43,54,.09)!important;color:#173D45!important}
+.gacha-wallet-big h3,.gacha-main .home-title h3{color:#143C45!important}.gacha-main .home-title p,.coin-intro,.coin-price small,.coin-back{color:#52696A!important}.gacha-wallet-big .gh-eyebrow{color:#92702D!important}
+.coin-price span{background:#FFF9E7!important;border-color:rgba(16,43,54,.22)!important;color:#173D45!important}.coin-price b{color:#9A5E1D!important}
+.coin-orb{background:radial-gradient(circle at 38% 30%,#FFFDF0,#E7DAC0 68%,#C8B691)!important;border:2px solid #A98D59!important;box-shadow:inset 0 2px 0 #fff,0 4px 0 rgba(16,43,54,.16)!important}
+.coin-orb b{color:#173D45!important;text-shadow:0 1px 0 #fff!important}
+.gacha-pool{background:linear-gradient(160deg,rgba(255,252,239,.92),rgba(248,236,205,.78))!important;border-color:rgba(16,43,54,.22)!important;color:#173D45!important;box-shadow:3px 4px 0 rgba(16,43,54,.1)!important}
+.pool-title b,.pool-q b,.pool-rare-head b{color:#173D45!important}.pool-title small,.pool-q span,.pool-rare-head span{color:#586D6A!important}.pool-q{border-bottom-color:rgba(16,43,54,.10)!important}
+.pool-rares .pool-rare-item{border-color:rgba(16,43,54,.2)!important;background:#FFFDF4!important}.pool-rares em,.pool-rare-item em{color:#5A706C!important}.pool-mystery{color:#8F7D58!important;background:linear-gradient(135deg,#FFFDF1,#F1E6C9)!important}
+.gacha-home .home-title>span{color:#9B6C30!important}.hero-click-hint,.pick-lead{color:#536C6A!important}
+.pool-odds,.home-tip,.gacha-wallet-big .pity-mini{display:none!important}
+.coin-how-btn{display:flex;align-items:center;justify-content:space-between;width:100%;margin:8px 0 7px;padding:8px 12px;border:2px solid #173D45;border-radius:12px;background:linear-gradient(135deg,#FFFDF2,#FFE6A6);color:#173D45;cursor:pointer;box-shadow:2px 3px 0 rgba(16,43,54,.16);font-family:var(--sans)}
+.coin-how-btn span{font:900 14px var(--serif);letter-spacing:.06em}.coin-how-btn small{font-size:9px;color:#775B2C}.coin-how-btn:hover{transform:translateY(-2px);filter:brightness(1.04)}
+.gacha-how-layer{position:absolute;inset:0;z-index:80;display:grid;place-items:center}.gacha-how-layer[hidden]{display:none}.gacha-how-veil{position:absolute;inset:0;background:rgba(7,27,36,.62);backdrop-filter:blur(4px)}
+.gacha-how-card{position:relative;width:760px;max-width:92%;padding:26px 30px 22px;border:3px solid #102B36;border-radius:28px;background:linear-gradient(155deg,#FFFDF3,#FBF0D1);color:#173D45;box-shadow:7px 8px 0 rgba(16,43,54,.24),0 20px 60px rgba(0,0,0,.3);animation:coinHowIn .35s ease both}
+@keyframes coinHowIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+.gacha-how-card h3{font:900 28px var(--serif);margin:4px 0 15px;color:#173D45}.gacha-how-close{position:absolute;right:15px;top:12px;width:38px;height:38px;border-radius:50%;border:2px solid #102B36;background:#FFFDF4;color:#102B36;font-size:25px;cursor:pointer}
+.coin-how-list{display:grid;gap:10px}.coin-how-row{display:flex;align-items:center;gap:13px;padding:12px 14px;border:1.5px solid rgba(16,43,54,.2);border-radius:16px;background:rgba(255,252,238,.8)}
+.coin-how-no{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;background:#173D45;color:#FFE49A;font:900 15px var(--serif)}.coin-how-row>div{flex:1}.coin-how-row b{font:800 18px var(--serif);color:#173D45}.coin-how-row p{margin:2px 0 0;font-size:12px;line-height:1.65;color:#536B6B}
+.coin-go-btn{flex:none;border:2px solid #102B36;border-radius:99px;padding:8px 15px;background:linear-gradient(135deg,#FFE998,#F5C15C);color:#173D45;font:800 13px var(--serif);cursor:pointer;box-shadow:0 3px 0 rgba(16,43,54,.17)}.coin-go-btn:hover{transform:translateY(-2px)}.coin-go-btn i{font-style:normal}
+.coin-how-tip{margin:14px 0 0;text-align:center;font-size:11px;color:#7B6A4C}
+.gacha-pick-panel{background:linear-gradient(155deg,#FFFDF4,#F8EDCF)!important;color:#173D45!important;border-color:#102B36!important}.gacha-pick-panel h3,.gacha-pick-pack .pick-label b{color:#173D45!important}.gacha-pick-pack{background:rgba(255,253,239,.8)!important;border-color:rgba(16,43,54,.26)!important}.gacha-pick-pack .pick-label small,.pick-pity,.pick-balance{color:#526C6B!important}
+.gacha-opening{color:#173D45!important}.gacha-opening .opening-head h3{color:#173D45!important}.gacha-opening .opening-head p{color:#52696A!important}.gacha-opening .opening-head p b{color:#8A5B1D!important}
+.gacha-opening .tear-guidance{color:#52696A!important}.gacha-opening .guide-dot b{color:#173D45!important}.gacha-opening .guide-dot small{color:#60736F!important}.gacha-opening .guide-dot i{border-color:#7A8E86!important;background:#FFF6D8!important}.gacha-opening .guide-dot.is-reached i{background:#E8B447!important}.gacha-opening .guide-line{background:rgba(16,43,54,.23)!important}
+.gacha-result{color:#173D45!important}.gacha-result h2,.gacha-result h3,.gacha-result .result-title{color:#173D45!important}
+.gacha-history-window{background:linear-gradient(150deg,#FFFDF3,#F7EDD2)!important;color:#173D45!important}
+/* ===== v34: no ghost, original-ratio non-mirrored conveyor bg, darker text, side bubbles, transition IP ===== */
+.ghost-guide{display:none!important}
+@keyframes v34BgLoop{from{background-position:0px 0px}to{background-position:-1120.34px 0px}}
+.artboard::before{background-image:url('../img/page-bg/mascot-pattern-original.png')!important;background-size:1120.34px 810px!important;background-repeat:repeat-x!important;opacity:.75!important;animation:v34BgLoop 74s linear infinite!important}
+.gacha-panel p,.gacha-panel small,.gacha-panel span,.gacha-panel em,.gacha-panel li,.gacha-panel b,.gacha-panel h2,.gacha-panel h3,.gacha-panel strong,.gacha-panel .gh-eyebrow{color:#173D45}
+.gacha-panel .gh-eyebrow,.gacha-panel .gacha-kicker{color:#79551B!important}.gacha-panel .gh-coin{color:transparent!important}
+.gacha-panel .gacha-wallet small,.gacha-panel .pool-q span,.gacha-panel .pool-rare-item em{color:#25464A!important}
+.gacha-history-window,.gacha-history-window *{color:#102B30!important;text-shadow:none!important}.gacha-history-window .gh-eyebrow{color:#6E4B12!important}
+.gacha-history-window{background:linear-gradient(150deg,#FFFDF0,#F3E5C1)!important;border-color:#173D45!important}.gacha-history-window .history-row,.gacha-history-window .history-list>div{border-color:rgba(16,43,54,.25)!important;background:rgba(255,255,255,.58)!important}.gacha-history-window .history-foot{color:#1D3D41!important}
+.gacha-history-window .history-foot span,.gacha-history-window .history-foot i{color:#1D3D41!important}
+/* side-fixed info bubbles */
+.ip-mascot.is-explaining .ip-bubble{top:39%;animation:ipInfoPop .34s cubic-bezier(.17,.88,.27,1.22) both}
+.ip-mascot--scholar.is-explaining .ip-bubble{left:calc(100% + 12px);transform-origin:0 50%;animation-name:ipInfoPopRight}
+.ip-mascot--blossom.is-explaining .ip-bubble{left:auto;right:calc(100% + 12px);transform-origin:100% 50%;animation-name:ipInfoPopLeft}
+@keyframes ipInfoPopRight{0%{opacity:0;transform:translate(-12px,-50%) scale(.88)}70%{opacity:1;transform:translate(2px,-50%) scale(1.02)}100%{opacity:1;transform:translate(0,-50%) scale(1)}}
+@keyframes ipInfoPopLeft{0%{opacity:0;transform:translate(12px,-50%) scale(.88)}70%{opacity:1;transform:translate(-2px,-50%) scale(1.02)}100%{opacity:1;transform:translate(0,-50%) scale(1)}}
+.ip-mascot--scholar.is-explaining .ip-bubble::after{left:-10px;top:30px;bottom:auto;transform:rotate(135deg)}
+.ip-mascot--blossom.is-explaining .ip-bubble::after{left:auto;right:-10px;top:30px;bottom:auto;transform:rotate(225deg)}
+/* transition mascot heads */
+.wipe-ip,.map-wipe-ip{position:absolute;left:50%;top:50%;z-index:20;display:grid;place-items:center;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:radial-gradient(circle,#FFFCEB 0,#FFE5A3 60%,#E7B453 100%);border:4px solid #102B36;box-shadow:0 7px 0 rgba(16,43,54,.24),0 0 0 10px rgba(255,249,225,.32);opacity:0;transform:scale(.55) rotate(-8deg);transition:opacity .15s,transform .24s cubic-bezier(.2,1.25,.35,1);pointer-events:none}
+.wipe-ip img,.map-wipe-ip img{display:block;width:118px;height:92px;object-fit:contain}
+.wipe.is-in .wipe-ip,.wipe.is-out .wipe-ip,.map-wipe.is-in .map-wipe-ip,.map-wipe.is-out .map-wipe-ip{opacity:1;transform:scale(1) rotate(0deg)}
+.wipe.is-out .wipe-ip,.map-wipe.is-out .map-wipe-ip{opacity:0;transform:scale(.86) rotate(4deg)}
+/* v34.1 reliable conveyor: animate real element transform (pseudo background-position animation is not ticking consistently) */
+.artboard::before{display:none!important}
+.v34-bg-conveyor{position:absolute;left:0;top:0;width:calc(100% + 1120.34px);height:100%;z-index:0;pointer-events:none;opacity:.75;background:url('../img/page-bg/mascot-pattern-original.png') repeat-x 0 0/1120.34px 810px;animation:v34Conveyor 74s linear infinite;will-change:transform}
+@keyframes v34Conveyor{from{transform:translate3d(0,0,0)}to{transform:translate3d(-1120.34px,0,0)}}
+@media (prefers-reduced-motion:reduce){.v34-bg-conveyor{animation:none}}
+
+/* ===== v35 · 随机翠微君头部：非线性运动、示例定位针/手账纸页落款位 ===== */
+/* v34已有的地图擦除/手账换页擦除随机头：从缩放淡入升级为带抛物线、过冲、回弹的轨迹 */
+@keyframes v35WipeHeadIn{0%{opacity:0;transform:translate3d(-52px,58px,0) scale(.36) rotate(-24deg)}34%{opacity:1;transform:translate3d(17px,-22px,0) scale(1.16) rotate(11deg)}54%{transform:translate3d(-8px,9px,0) scale(.94) rotate(-5deg)}72%{transform:translate3d(4px,-5px,0) scale(1.045) rotate(2.5deg)}88%{transform:translate3d(-1px,2px,0) scale(.985) rotate(-.8deg)}100%{opacity:1;transform:translate3d(0,0,0) scale(1) rotate(0)}}
+@keyframes v35WipeHeadOut{0%{opacity:1;transform:translate3d(0,0,0) scale(1) rotate(0)}22%{opacity:1;transform:translate3d(-11px,-17px,0) scale(1.08) rotate(-6deg)}48%{opacity:.96;transform:translate3d(12px,-18px,0) scale(1) rotate(5deg)}100%{opacity:0;transform:translate3d(72px,-92px,0) scale(.34) rotate(22deg)}}
+.wipe.is-in .wipe-ip,.map-wipe.is-in .map-wipe-ip{opacity:1;transform:none;animation:v35WipeHeadIn .56s cubic-bezier(.16,.84,.24,1) both}
+.wipe.is-out .wipe-ip,.map-wipe.is-out .map-wipe-ip{opacity:1;transform:none;animation:v35WipeHeadOut .46s cubic-bezier(.4,0,.2,1) both}
+/* 示例1：去校园地图/返回地图的定位针。*/
+.route-fx .rt-map-pin{top:35.5%;width:276px;margin-left:-138px}
+.route-fx .rt-map-pin svg{position:relative;z-index:1;width:128px;height:161px}
+.route-fx .rt-map-ip{position:absolute;z-index:2;left:20px;top:-34px;width:236px;height:177px;object-fit:contain;pointer-events:none;opacity:0;transform-origin:50% 62%;filter:drop-shadow(0 5px 0 rgba(16,43,54,.16))}
+.route-fx .rt-map-pin span{position:relative;z-index:3;margin-top:17px}
+.route-map.is-out .rt-map-ip{animation:v35RouteMapIpOut .64s cubic-bezier(.24,.82,.26,1) both}
+.route-map.is-in .rt-map-ip{animation:v35RouteMapIpIn .70s cubic-bezier(.24,.82,.26,1) both}
+@keyframes v35RouteMapIpOut{0%{opacity:0;transform:translate3d(-18px,-54px,0) scale(.38) rotate(-20deg)}38%{opacity:1;transform:translate3d(5px,9px,0) scale(1.14) rotate(7deg)}57%{transform:translate3d(-2px,-4px,0) scale(.95) rotate(-3deg)}76%{transform:translate3d(1px,2px,0) scale(1.035) rotate(1.5deg)}100%{opacity:1;transform:translate3d(0,0,0) scale(1) rotate(0)}}
+@keyframes v35RouteMapIpIn{0%{opacity:0;transform:translate3d(0,28px,0) scale(.5) rotate(-13deg)}24%{opacity:1;transform:translate3d(-4px,-9px,0) scale(1.08) rotate(4deg)}44%{transform:translate3d(2px,3px,0) scale(.97) rotate(-1.5deg)}68%{opacity:1;transform:translate3d(0,-2px,0) scale(1.02) rotate(.8deg)}100%{opacity:0;transform:translate3d(14px,-32px,0) scale(.68) rotate(12deg)}}
+/* 示例2：去文化手账的纸页右下落款圆印位。纸页本身仍按rtPageSweepIn/Out的非线性样条翻卷，头部叠加独立弹跳/回旋。*/
+.route-fx .rt-page-corner{display:flex;align-items:flex-end;justify-content:center;overflow:visible}
+.route-fx .rt-book-ip{display:block;width:222px;height:202px;margin-bottom:24px;object-fit:contain;opacity:0;pointer-events:none;transform-origin:50% 100%;filter:drop-shadow(0 5px 0 rgba(88,45,20,.15))}
+.route-book.is-out .rt-book-ip{animation:v35RouteBookIpOut .68s cubic-bezier(.22,.8,.28,1) both}
+.route-book.is-in .rt-book-ip{animation:v35RouteBookIpIn .72s cubic-bezier(.22,.8,.28,1) both}
+@keyframes v35RouteBookIpOut{0%{opacity:0;transform:translate3d(50px,46px,0) rotate(22deg) scale(.34)}32%{opacity:1;transform:translate3d(-12px,-17px,0) rotate(-8deg) scale(1.12)}52%{transform:translate3d(6px,8px,0) rotate(3.5deg) scale(.95)}69%{transform:translate3d(-3px,-4px,0) rotate(-1.6deg) scale(1.035)}86%{transform:translate3d(1px,1px,0) scale(.99)}100%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1)}}
+@keyframes v35RouteBookIpIn{0%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1)}28%{opacity:1;transform:translate3d(-10px,-15px,0) rotate(-5deg) scale(1.07)}64%{opacity:.96;transform:translate3d(14px,7px,0) rotate(4deg) scale(.97)}100%{opacity:0;transform:translate3d(54px,44px,0) rotate(21deg) scale(.35)}}

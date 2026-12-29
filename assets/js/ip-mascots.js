@@ -3,6 +3,7 @@
    由用户提供的关节部件素材组装：头/表情、躯干、左右袖、左右手、挥手手掌。
    校园导览左下：翠微君·书生；周边环境右下：翠微君·花信。
    每个角色独立随机初始表情（开心/俏皮/惊喜），点击切换并给反馈；
+   v35：取消点击时的随机台词；只在连击翠微君爆出物品后说“哇，被你发现啦！”，保持3秒且期间点击不重播/不刷新。
    每隔不定时的时间自动抬起右臂、挥动手掌。
    v32 以用户两张示例逐像素拟合关节点位：袖上端扣在躯干上方两侧后方，手藏袖口后。
    每次自主挥手（自动定时/切换招呼）自动切到下一种表情；点击挥手已随点击换表情，不重复跳。
@@ -17,7 +18,8 @@
     wow: { label: '惊喜', line: '哇，被你发现啦！' }
   };
   var WAVE_MS = 2250;
-  var TALK_MS = 1850;
+  var TALK_MS = 3000;
+  var SPECIAL_LINE = '哇，被你发现啦！';
   var CONFIG = {
     scholar: {
       name: '翠微君·书生', headPrefix: 'ip-boy-', body: 'ip-body-boy.webp',
@@ -62,21 +64,39 @@
   }
   function feedback(inst) {
     var el = inst.el;
-    el.classList.remove('is-poked', 'is-talking');
-    // 强制重排以便连续点击也能重新播放反馈动效
+    el.classList.remove('is-poked');
+    // 点击只做表情切换与轻反馈；绝不刷新/截断正在显示的3秒条件台词
     void el.getBoundingClientRect();
-    el.classList.add('is-poked', 'is-talking');
-    inst.bubble.textContent = INFO[ORDER[inst.index]].line;
-    clearTimeout(inst.pokeTimer); clearTimeout(inst.talkTimer);
+    el.classList.add('is-poked');
+    clearTimeout(inst.pokeTimer);
     inst.pokeTimer = setTimeout(function () { el.classList.remove('is-poked'); }, 780);
-    inst.talkTimer = setTimeout(function () { el.classList.remove('is-talking'); }, TALK_MS);
   }
   function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
   function sound(name) { try { if (window.CUIHUI_SFX) window.CUIHUI_SFX.play(name); } catch (e) {} }
+  // v33：校园地图点击位置标，书生的聊天气泡介绍该点位，并发出“嗯~”“哈哈！”语气音。
+  function infoBubble(text, who) {
+    var key = who === 'blossom' ? 'blossom' : 'scholar', inst = instances[key]; if (!inst) return false;
+    clearTimeout(inst.talkTimer); inst.el.classList.remove('is-talking', 'is-explaining'); void inst.el.offsetWidth;
+    inst.bubble.textContent = text; inst.el.classList.add('is-talking', 'is-explaining'); inst.lineKind = 'info';
+    inst.talkTimer = setTimeout(function () { inst.el.classList.remove('is-talking', 'is-explaining'); inst.lineKind = ''; }, 6800);
+    inst.lastSpeech = text;
+    return true;
+  }
+  // v36：恢复普通随机台词（开心/俏皮两句）；“哇，被你发现啦！”仍只属于连击掉宝的条件台词。
+  function randomLine(inst) {
+    if (!inst || Date.now() < inst.lineUntil || inst.el.classList.contains('is-talking')) return false;
+    var pool = [INFO.happy.line, INFO.wink.line], line = pool[Math.floor(Math.random() * pool.length)];
+    inst.lineUntil = Date.now() + TALK_MS; inst.lineKind = 'normal'; inst.el.classList.add('is-talking');
+    inst.bubble.textContent = line; inst.lastSpeech = line;
+    clearTimeout(inst.talkTimer);
+    inst.talkTimer = setTimeout(function () { inst.el.classList.remove('is-talking'); inst.lineUntil = 0; inst.lineKind = ''; }, TALK_MS);
+    return true;
+  }
   function poke(key) {
     var inst = instances[key]; if (!inst) return;
     inst.index = (inst.index + 1) % ORDER.length;
     applyExpression(inst); feedback(inst);
+    randomLine(inst);
     sound('pick'); vibrate(14);
     if (!inst.el.classList.contains('is-waving')) wave(key, true);
   }
@@ -90,7 +110,7 @@
     // v32：每次自主挥手（定时或切换招呼）自动切到下一种表情。点击本身已换表情，传入keepExpression避免连跳两次。
     if (!keepExpression) {
       inst.index = (inst.index + 1) % ORDER.length; applyExpression(inst);
-      if (inst.el.classList.contains('is-talking')) inst.bubble.textContent = INFO[ORDER[inst.index]].line;
+      // v35：自动挥手只换表情与动作，不重写气泡/条件台词
     }
     // 重新加class使每次招手从抬手姿势开始
     inst.el.classList.remove('is-waving'); void inst.el.getBoundingClientRect();
@@ -110,7 +130,7 @@
     Object.keys(CONFIG).forEach(function (key) {
       var el = document.querySelector('[data-ip="' + key + '"]'); if (!el) return;
       el.innerHTML = markup(key);
-      var inst = { key: key, el: el, index: Math.floor(Math.random() * ORDER.length), bubble: el.querySelector('.ip-bubble'), pokeTimer: null, talkTimer: null, waveEnd: null, nextWave: null };
+      var inst = { key: key, el: el, index: Math.floor(Math.random() * ORDER.length), bubble: el.querySelector('.ip-bubble'), pokeTimer: null, talkTimer: null, waveEnd: null, nextWave: null, lineUntil: 0, lineKind: '' };
       instances[key] = inst; applyExpression(inst); el.dataset.waving = 'false';
       el.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); poke(key); });
       scheduleNext(inst, 1500 + Math.random() * 1900);
@@ -128,10 +148,23 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   window.CUIHUI_IPS = {
-    version: '32.0', expressions: ORDER.slice(),
+    version: '42.0', expressions: ORDER.slice(),
     instances: instances,
     wave: wave,
     poke: poke,
+    specialLine: function (key, text) {
+      var inst = instances[key]; if (!inst) return false;
+      var now = Date.now();
+      // 特殊台词显示期间满3秒锁定：再次点击/连击不刷新文本、不重置计时。
+      // v36：普通随机台词/地点介绍可被“掉出物品”的条件台词接管（连击时同一次点击刚弹出的普通台词也必须让位）。
+      if (now < inst.lineUntil && inst.lineKind === 'special') return false;
+      clearTimeout(inst.talkTimer); inst.lineUntil = now + TALK_MS; inst.lineKind = 'special';
+      inst.el.classList.remove('is-explaining'); inst.el.classList.add('is-talking');
+      inst.bubble.textContent = text || SPECIAL_LINE;
+      inst.talkTimer = setTimeout(function () { inst.el.classList.remove('is-talking'); inst.lineUntil = 0; inst.lineKind = ''; }, TALK_MS);
+      return true;
+    },
+    infoBubble: infoBubble,
     stopWave: function (key) { var i = instances[key]; if (i) endWave(i); }
   };
 })();

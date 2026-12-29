@@ -1,0 +1,3 @@
+/* 翠微有信 v38 · 校园导览背景图2透明度10%；首页封面不显示旧背景图.PNG纹样（文化手账内页保留） */
+.map-doc .v37-campus-guide-bg{opacity:.1}
+.artboard[data-page="cover"]>.v34-bg-conveyor{display:none!important}

@@ -911,6 +911,7 @@
   // 地图 ↔ 文化手账的转场沿用 story.html 的“五色竖条擦除”动效：
   // 五条色带依次自上方扫下盖住画面 → 切换界面 → 再依次向下扫出露出新界面。
   function startMapWipe() {
+    var wi = document.querySelector('#mapWipe .map-wipe-ip img'); if (wi) { var faces = ['ip-boy-happy.webp','ip-boy-wink.webp','ip-boy-wow.webp','ip-girl-happy.webp','ip-girl-wink.webp','ip-girl-wow.webp']; wi.src = 'assets/img/map-ip/' + faces[Math.floor(Math.random() * faces.length)]; }
     sound('page');
     mapWipe.classList.add('is-snap');
     mapWipe.classList.remove('is-in', 'is-out');
@@ -951,12 +952,12 @@
       state.storyLoaded = true;
       state.storyPage = page;
       state.storyReady = false;
-      storyFrame.src = 'story.html?v=32.0#' + page;
+      storyFrame.src = 'story.html?v=42.0#' + page;
     } else if (state.storyPage !== page) {
       // 同一 iframe 文档只改 hash：由 story 内部的 hashchange → jumpToPage 切换章节，
       // 不会触发新的 load 事件，所以保持 storyReady = true，避免多等兜底计时。
       state.storyPage = page;
-      storyFrame.src = 'story.html?v=32.0#' + page;
+      storyFrame.src = 'story.html?v=42.0#' + page;
     }
     if (reduceMotion) { revealStory(); return; }
     state.transitioning = true;
@@ -1070,14 +1071,14 @@
   var MAP_TOUR_KEY = 'cyyx-map-tour-v19';
   function showMapTourIfNeeded() {
     if (!mapTour || /[?&]tour=off\b/.test(location.search)) return;
-    try { if (localStorage.getItem(MAP_TOUR_KEY) === '1') return; } catch (e) {}
+    try { if (sessionStorage.getItem(MAP_TOUR_KEY) === '1') return; } catch (e) {}
     mapTour.hidden = false;
     setTimeout(function () { var b = $('#mapTourGo'); if (b) { try { b.focus(); } catch (e) {} } }, 90);
   }
   function closeMapTour(markSeen) {
     if (!mapTour || mapTour.hidden) return;
     mapTour.hidden = true;
-    if (markSeen !== false) { try { localStorage.setItem(MAP_TOUR_KEY, '1'); } catch (e) {} }
+    if (markSeen !== false) { try { sessionStorage.setItem(MAP_TOUR_KEY, '1'); } catch (e) {} }
   }
 
   // ---------- 初始化 ----------
@@ -1108,6 +1109,8 @@
       state.gateDismissed = true; document.body.classList.remove('show-gate'); fitStage();
       try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().then(function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); } catch (e) {} }).catch(function () {}); } catch (e) {}
     });
+    (function () { var ab = document.getElementById('artboard'); if (ab && !ab.querySelector('.v34-bg-conveyor')) { var bgc = document.createElement('div'); bgc.className = 'v34-bg-conveyor'; bgc.setAttribute('aria-hidden', 'true'); ab.insertBefore(bgc, ab.firstChild); } })();
+    (function () { if (mapView && !mapView.querySelector('.v37-campus-guide-bg')) { var gb = document.createElement('div'); gb.className = 'v37-campus-guide-bg'; gb.setAttribute('aria-hidden', 'true'); mapView.insertBefore(gb, mapView.firstChild); } })();
     initMapInteraction();
     resetCam(false);
     $$('.mode-btn').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
@@ -1115,9 +1118,9 @@
     // 点位与面板按钮（事件委托）
     document.addEventListener('click', function (e) {
       var poi = e.target.closest ? e.target.closest('.poi, .b-poi') : null;
-      if (poi) { var p = byId(CAMPUS, poi.dataset.poi); if (p) openItem(p, 'campus', true); return; }
+      if (poi) { var p = byId(CAMPUS, poi.dataset.poi); if (p) { openItem(p, 'campus', true); if (window.CUIHUI_IPS && CUIHUI_IPS.infoBubble) CUIHUI_IPS.infoBubble('关于「' + p.name + '」：' + p.desc); } return; }
       var node = e.target.closest ? e.target.closest('.around-node') : null;
-      if (node) { var a = byId(AROUND, node.dataset.around); if (a) { if (a.special === 'zoo') openZoo(); else if (a.special === 'shihu') openShihu(); else openItem(a, 'around', false); } return; }
+      if (node) { var a = byId(AROUND, node.dataset.around); if (a) { if (a.special === 'zoo') openZoo(); else if (a.special === 'shihu') openShihu(); else openItem(a, 'around', false); if (window.CUIHUI_IPS && CUIHUI_IPS.infoBubble) CUIHUI_IPS.infoBubble('关于「' + a.name + '」：' + (a.desc || a.sub || ''), 'blossom'); } return; }
       if (e.target.closest && e.target.closest('#panelClose')) { closePanel(); return; }
     });
     var fab = $('#openStory');

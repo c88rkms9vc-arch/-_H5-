@@ -1,0 +1,65 @@
+/* =====================================================================
+   翠微有信 v37 · 校园导览背景图2 / 卡包随机翠微君 / 纯物品结果 / 未解锁线索 / 文字色卡
+   ===================================================================== */
+/* 校园导览专享：用户背景图2，1448×1086原比例cover铺满画板，60%透明；multiply令白底不遮住米白纸感，只透出绿色手绘线稿。 */
+.v37-campus-guide-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.6;background:url('../img/page-bg/campus-guide-background2.webp') center center/cover no-repeat;mix-blend-mode:multiply}
+.map-view>.v37-campus-guide-bg{display:block}
+
+/* 卡包正面随机表情翠微君头部（替换已删除的黄色翠字圆章）：所有卡包/扇面/拆封大卡包/抛入动画共用 */
+.pack-ip{position:absolute;z-index:2;left:50%;top:65%;width:61%;height:38%;transform:translate(-50%,-50%);display:block;object-fit:contain;object-position:center center;pointer-events:none;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 4px 1px rgba(5,43,42,.32))}
+/* 拆卡结果：透明面板，仅保留物品/名称/左上品级/新物品右上NEW */
+.gacha-layer.is-result .gacha-panel{background:transparent!important;box-shadow:none!important;border-width:0!important;border-color:transparent!important}
+.gacha-layer.is-result .gacha-panel::before{display:none!important}
+.gacha-layer.is-result #gachaContent{height:100%}
+.gacha-layer.is-result .gacha-result{height:100%;padding:24px 24px 30px;justify-content:center}
+.gacha-layer.is-result .result-loot{flex:none;align-items:center;padding:0 6px}
+.gacha-layer.is-result .loot-info{padding-top:13px;gap:0}
+.gacha-layer.is-result .loot-info b{color:#FFF0CE!important;text-shadow:0 2px 0 rgba(0,0,0,.28),0 0 12px rgba(255,221,155,.18)}
+.gacha-layer.is-result .gacha-loot.q-blue .loot-info b{color:#F4FBFF!important}
+.gacha-layer.is-result .gacha-loot.q-purple .loot-info b{color:#F3E1FF!important}
+.gacha-layer.is-result .gacha-loot.q-gold .loot-info b{color:#FFF0B3!important}
+.gacha-layer.is-result .gacha-loot.q-rainbow .loot-info b{color:#FFF8E8!important}
+/* 需求：普通物品左上角“普通物品”的黑字改白色；其他品质保留各自高对比色 */
+.gacha-layer.is-result .gacha-loot.q-blue .loot-tier,.gacha-loot.q-blue .loot-tier{color:#FFFFFF!important;background:rgba(7,39,54,.72)!important;border-color:rgba(255,255,255,.82)!important;text-shadow:0 1px 1px rgba(0,0,0,.32)}
+.loot-new-tag{position:absolute;z-index:9;right:8px;top:8px;display:inline-flex;align-items:center;justify-content:center;padding:4px 9px 3px;border-radius:99px;background:linear-gradient(135deg,#FFF4AE,#FFBC56);border:1.5px solid #FFFBE6;color:#173D45!important;font:900 9px/1.1 var(--sans);letter-spacing:.1em;box-shadow:0 2px 0 rgba(20,42,42,.3),0 0 12px rgba(255,222,138,.55);text-shadow:none!important}
+.gacha-result.is-single .loot-new-tag{right:10px;top:10px;padding:5px 11px 4px;font-size:10px}
+/* 彩光新物揭晓：同样只留物品+名称+NEW，隐藏窗口背景、标题/说明文字及确认按钮文字；×或点空白即可返回结果 */
+.rainbow-reveal .rainbow-window{width:960px!important;height:auto!important;min-height:0!important;padding:48px 24px 20px!important;background:transparent!important;border-width:0!important;border-color:transparent!important;box-shadow:none!important;overflow:visible!important}
+.rainbow-reveal.is-show .rainbow-window{background:transparent!important}
+.rainbow-reveal .rainbow-head,.rainbow-reveal .rainbow-confirm,.rainbow-reveal .rainbow-orbit{display:none!important}
+.rainbow-reveal .rainbow-treasures{flex:none;min-height:0;padding:0}
+.rainbow-reveal .rainbow-treasure{position:relative}
+.rainbow-reveal .rainbow-copy{gap:4px}
+.rainbow-reveal .rainbow-copy b{color:#FFF0C9!important;text-shadow:0 2px 0 rgba(0,0,0,.28),0 0 16px rgba(255,214,235,.3)}
+.rainbow-reveal .rainbow-new-tag{right:7px;top:7px}
+.rainbow-reveal .rainbow-close{background:rgba(255,246,225,.16);color:#FFF0D0!important}
+
+/* 未解锁地图珍藏提示弹窗 */
+.locked-clue-layer{position:fixed;inset:0;z-index:420;display:grid;place-items:center;background:rgba(8,27,35,.58);backdrop-filter:blur(5px);padding:20px}
+.locked-clue-layer[hidden]{display:none!important}
+.locked-clue-card{position:relative;width:min(480px,90vw);padding:29px 32px 25px;border:3px solid #102B36;border-radius:26px;background:linear-gradient(155deg,#FFFDF3,#F9EDCB);box-shadow:8px 9px 0 rgba(13,35,42,.24),0 24px 70px rgba(0,0,0,.34);text-align:center;color:#173D45;font-family:var(--sans)}
+.locked-clue-close{position:absolute;right:14px;top:13px;width:35px;height:35px;border-radius:50%;border:2px solid #102B36;background:#FFFDF5;color:#102B36;font-size:23px;line-height:1;cursor:pointer}
+.locked-clue-mark{display:grid;place-items:center;width:70px;height:70px;margin:1px auto 10px;border-radius:50%;border:2px dashed rgba(117,79,26,.6);background:radial-gradient(circle at 35% 27%,#FFF9E4,#E8C27A);box-shadow:0 0 0 9px rgba(232,194,122,.2);font:900 37px/1 var(--serif);color:#6F5126}
+.locked-clue-kicker{margin:0 0 5px!important;color:#8A621E!important;font:800 9px var(--sans)!important;letter-spacing:.15em}
+.locked-clue-card h3{margin:0 0 12px;font:900 27px/1.25 var(--serif);color:#173D45}
+.locked-clue-msg{margin:0 0 10px!important;font:800 18px/1.55 var(--serif);color:#173D45!important}
+.locked-clue-card small{display:block;margin:0 auto 17px;max-width:350px;font-size:11px;line-height:1.7;color:#4F6667}
+.locked-clue-ok{border:2px solid #102B36;border-radius:99px;padding:9px 25px;background:linear-gradient(135deg,#FFE998,#F5C15C);color:#173D45;font:800 14px var(--serif);letter-spacing:.03em;cursor:pointer;box-shadow:2px 3px 0 rgba(16,43,54,.18)}
+.locked-clue-ok:hover{transform:translateY(-1px);filter:brightness(1.04)}
+.bag-card[data-locked-clue]{cursor:pointer;transition:transform .16s,box-shadow .16s,border-color .16s}
+.bag-card[data-locked-clue]:hover,.bag-card[data-locked-clue]:focus-visible{transform:translateY(-2px);border-color:#B7893D;box-shadow:0 5px 0 rgba(16,43,54,.12),0 0 0 2px rgba(232,163,61,.28);outline:none}
+
+/* 文字纸条的自定义色卡 */
+.pc-right-top .pc-color-tools{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(16,43,54,.24)}
+.pc-color-head{display:flex;align-items:center;gap:5px;font:700 10.8px var(--serif);color:#173D45}
+.pc-color-head>span{flex:1;min-width:0;white-space:nowrap}
+.pc-color-head small{font:600 8.2px var(--sans);color:#7A6952;margin-left:4px}
+.pc-color-chip{display:block;width:15px;height:15px;flex:none;border-radius:50%;border:1.6px solid #173D45;background:#E9DFC7;box-shadow:0 1px 0 rgba(16,43,54,.12)}
+.pc-color-head output{width:50px;flex:none;text-align:right;font:700 8.2px/1 var(--sans);letter-spacing:.02em;color:#4B6060}
+.pc-color-slider{-webkit-appearance:none;appearance:none;display:block;width:100%;height:19px;margin:6px 0 1px;padding:0;border:1.7px solid #173D45;border-radius:99px;background:linear-gradient(90deg,#FFFFFF 0%,#FFF1A8 7.69%,#FFD166 15.38%,#FF9F68 23.08%,#F05D6B 30.77%,#E85A9D 38.46%,#B97BE5 46.15%,#7D8BF0 53.85%,#50B7F2 61.54%,#37C8C2 69.23%,#35B78E 76.92%,#76C85A 84.62%,#2F8A62 92.31%,#102B36 100%);box-shadow:inset 0 1px 2px rgba(16,43,54,.16);cursor:pointer;outline:none}
+.pc-color-slider::-webkit-slider-runnable-track{width:100%;height:16px;background:transparent;border:0}
+.pc-color-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-2px;border-radius:50%;border:2px solid #102B36;background:var(--pc-picked,#173D45);box-shadow:0 0 0 2px #FFFDF4,0 2px 4px rgba(16,43,54,.34);cursor:grab}
+.pc-color-slider:active::-webkit-slider-thumb{cursor:grabbing;transform:scale(1.08)}
+.pc-color-slider:focus-visible{box-shadow:inset 0 1px 2px rgba(16,43,54,.16),0 0 0 3px rgba(232,163,61,.48)}
+.pc-color-slider:disabled{opacity:.48;filter:saturate(.48);cursor:default}
+.pc-color-slider:disabled::-webkit-slider-thumb{cursor:default;background:#E9DFC7}

@@ -1,0 +1,3 @@
+/* v42 · 用户原创文化建设海报：卡片轮播与刮刮乐完整海报统一等比铺满，不改变原比例与版面。 */
+.culture-card-art .culture-poster-img,
+.scratch-art .culture-poster-img{display:block;width:100%;height:100%;object-fit:cover;object-position:center center;pointer-events:none;user-select:none;-webkit-user-drag:none;}

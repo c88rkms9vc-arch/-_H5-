@@ -11,10 +11,15 @@
 <meta name="description" content="《翠微有信》可收集的城院文化手账：拼贴校园风景收集背景板，点亮四时窗景收集火漆印，完成文化建设收集贴纸，最后在贴纸明信片上自由拼贴并保存自己的作品。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/css/style.css?v=32.0">
-<link rel="stylesheet" href="assets/css/gacha.css?v=32.0">
-<link rel="stylesheet" href="assets/css/route-fx.css?v=32.0">
-<link rel="stylesheet" href="assets/css/music.css?v=32.0">
+<link rel="stylesheet" href="assets/css/style.css?v=42.0">
+<link rel="stylesheet" href="assets/css/gacha.css?v=42.0">
+<link rel="stylesheet" href="assets/css/route-fx.css?v=42.0">
+<link rel="stylesheet" href="assets/css/music.css?v=42.0">
+<link rel="stylesheet" href="assets/css/v33-extras.css?v=42.0">
+<link rel="stylesheet" href="assets/css/v36.css?v=42.0">
+<link rel="stylesheet" href="assets/css/v37.css?v=42.0">
+<link rel="stylesheet" href="assets/css/v38.css?v=42.0">
+<link rel="stylesheet" href="assets/css/v42.css?v=42.0">
 </head>
 <body class="story-doc">
 <div class="viewport" id="viewport">
@@ -172,25 +177,37 @@
                 <button id="pcDelete" type="button" title="删除选中元素" class="is-danger">删除</button>
               </div>
             </div>
-          </div>
-          <aside class="post-right diy-shelfbar" aria-label="右侧物品栏与文本编辑">
-            <div class="pc-shelf-head">
-              <p class="kicker">ITEM SHELF · 右侧物品栏</p>
-              <h3>拖进你的明信片</h3>
-            </div>
-            <div id="pcItemShelf" class="pc-item-shelf"></div>
-            <div class="pc-text-editor">
-              <label for="pcTextInput">文本编辑框 <small>选中文字纸条后修改</small></label>
-              <textarea id="pcTextInput" rows="2" placeholder="选一张默认文字纸条，或点选画布上的文字…" disabled></textarea>
-            </div>
-            <div class="pc-mini-card">
-              <div class="pc-statline"><span>当前背景</span><b id="pcBgName">素纸信笺</b></div>
-              <div class="pc-statline"><span>拼贴元素</span><b id="pcItemCount">0 件</b></div>
-              <div class="pc-mini-actions">
+            <!-- v36：保存与换回素纸从右侧移到拼贴台正下方 -->
+            <div class="pc-stage-actions" aria-label="明信片保存与底图操作">
+              <div class="pc-stage-status"><span>当前背景 <b id="pcBgName">素纸信笺</b></span><i></i><span>拼贴元素 <b id="pcItemCount">0 件</b></span></div>
+              <div class="pc-stage-buttons">
                 <button id="pcBgClear" class="btn-ghost pc-clear-btn" type="button">换回素纸底</button>
                 <button class="btn-save-post pc-save-compact" id="savePostBtn" type="button"><span>保存明信片 PNG</span><i aria-hidden="true">↓</i></button>
               </div>
             </div>
+          </div>
+          <aside class="post-right diy-shelfbar" aria-label="右侧文字工具与拼贴方案预设">
+            <section class="pc-right-top pc-type-studio" aria-label="文字纸条与文本编辑">
+              <div class="pc-shelf-head">
+                <p class="kicker">TEXT STUDIO · 文字纸条</p>
+                <h3>给明信片写几句话</h3>
+              </div>
+              <div id="pcItemShelf" class="pc-item-shelf"></div>
+              <div class="pc-text-editor">
+                <label for="pcTextInput">文本编辑框 <small>选中文字纸条后修改</small></label>
+                <textarea id="pcTextInput" rows="2" placeholder="选一张默认文字纸条，或点选画布上的文字…" disabled></textarea>
+                <div class="pc-color-tools">
+                  <div class="pc-color-head"><span>文字颜色 <small>滑动色卡自定义</small></span><i class="pc-color-chip" id="pcTextColorChip" aria-hidden="true"></i><output id="pcTextColorHex">原色</output></div>
+                  <input class="pc-color-slider" id="pcTextColor" type="range" min="0" max="1000" step="1" value="0" aria-label="拖动色卡自定义选中文字的颜色" disabled>
+                </div>
+              </div>
+            </section>
+            <section class="pc-right-bottom pc-scheme-studio" aria-label="拼贴方案预设">
+              <div class="pc-scheme-head"><div><p class="kicker">COLLAGE PRESETS · 拼贴方案</p><h3>我的搭配预设</h3></div><span id="pcSchemeCount">0 / 3</span></div>
+              <p class="pc-scheme-hint">把当前背景、贴纸、火漆印和文字排版存下来，下次一键还原。最多保存三个方案。</p>
+              <button id="savePcScheme" class="pc-scheme-save" type="button"><span>＋ 保存当前拼贴方案</span></button>
+              <div id="pcSchemeList" class="pc-scheme-list" aria-live="polite"></div>
+            </section>
           </aside>
         </section>
 
@@ -242,7 +259,7 @@
         <div class="dock-right"><span class="dock-progress" id="dockProgress">收集物 0 / 22</span></div>
       </footer>
 
-      <div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b class="wipe-ip"><img alt=""></b></div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
       <!-- 拆信后：选择同一层级的两个功能区 -->
@@ -314,7 +331,7 @@
         <div class="gacha-toss" id="gachaToss" aria-hidden="true"></div>
         <section class="gacha-panel" id="gachaPanel" role="dialog" aria-modal="true" aria-labelledby="gachaTitle" aria-label="翠微卡包抽卡界面">
           <div id="gachaContent"></div>
-          <!-- v27 · 抽象获取记录窗口：由gacha.js动态填充，只在点击头部“获取记录”时出现 -->
+<!-- v35 · 抽卡获取记录窗口：由gacha.js动态填充，只在点击头部“获取记录”时出现 -->
           <div class="gacha-history-overlay" id="gachaHistoryOverlay" hidden></div>
         </section>
         <!-- v28 · 抽到彩色品质时单独弹出的稀有宝物展示窗 -->
@@ -367,17 +384,20 @@
   </div>
 </div>
 
-<script src="assets/js/bgm.js?v=32.0"></script>
-<script src="assets/js/sfx.js?v=32.0"></script>
-<script src="assets/js/route-fx.js?v=32.0"></script>
-<script src="assets/js/flat.js?v=32.0"></script>
- <script src="assets/js/gacha-assets.js?v=32.0"></script>
+<script src="assets/js/session-only.js?v=42.0"></script>
+<script src="assets/js/bgm.js?v=42.0"></script>
+<script src="assets/js/sfx.js?v=42.0"></script>
+<script src="assets/js/route-fx.js?v=42.0"></script>
+<script src="assets/js/flat.js?v=42.0"></script>
+ <script src="assets/js/gacha-assets.js?v=42.0"></script>
  <!-- v29 · 明信片固定网站标识（内嵌用户二维码原PNG与网站名称/标语） -->
- <script src="assets/js/brand-assets.js?v=32.0"></script>
-<script src="assets/js/gacha.js?v=32.0"></script>
-<script src="assets/js/culture-assets.js?v=32.0"></script>
-<script src="assets/js/scenery-art.js?v=32.0"></script>
-<script src="assets/js/poster-art.js?v=32.0"></script>
-<script src="assets/js/app.js?v=32.0"></script>
+ <script src="assets/js/brand-assets.js?v=42.0"></script>
+<script src="assets/js/gacha.js?v=42.0"></script>
+<script src="assets/js/culture-assets.js?v=42.0"></script>
+<script src="assets/js/scenery-art.js?v=42.0"></script>
+<script src="assets/js/poster-art.js?v=42.0"></script>
+<script src="assets/js/map-rewards-assets.js?v=42.0"></script>
+<script src="assets/js/seal-frame-assets.js?v=42.0"></script>
+<script src="assets/js/app.js?v=42.0"></script>
 </body>
 </html>

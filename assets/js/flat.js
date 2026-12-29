@@ -485,22 +485,23 @@
       tags: ['古城雪塔', '现代天际线', '金线丝弦'], scene: SCENES.city, panel: '#0F2B42', ink: '#FFFDF6' }
   ];
 
+  // v42：文化建设刮刮乐按用户新绘5张海报的编号01→05排序，并更新为对应用户新设计的转译说明。
   var CULTURE = [
     { id: 'heritage', name: '非遗联合体', short: '苏州非遗传承创新联合体（曲艺戏剧类）', motif: 'muyan',
       desc: '牵头成立苏州非遗传承创新联合体（曲艺戏剧类），把非遗传承纳入育人体系。',
-      trans: '转译：木版年画的层叠线条 → 窗景的纸雕层次与金线勾边', svg: ICONS.heritage, color: '#A63C31' },
+      trans: '转译：木版年画的网点套色 → 朱红日轮、墨绿底与剪纸感非遗人物', svg: ICONS.heritage, color: '#A63C31' },
     { id: 'kunqu', name: '昆曲基地', short: '教育部昆曲教育实践体验基地', motif: 'kunqu',
       desc: '建有教育部昆曲教育实践体验基地，昆曲、评弹与曲艺走进日常课堂。',
-      trans: '转译：昆曲水磨腔的节奏 → 四时窗景的起承转合', svg: ICONS.kunqu, color: '#E8A33D' },
-    { id: 'pingtan', name: '评弹学校', short: '附属苏州评弹学校 · 苏州市艺术学校', motif: 'quyi',
-      desc: '携手附属苏州评弹学校、苏州市艺术学校，校校协同培养艺术人才。',
-      trans: '转译：评弹三弦的线形与韵律 → 窗环刻度与金线', svg: ICONS.pingtan, color: '#2C6C72' },
-    { id: 'academy', name: '文正书院', short: '“文正”文脉与“融城”办学', motif: 'lattice',
-      desc: '以“文正”文脉涵养学风，以“融城”办学回应城市发展。',
-      trans: '转译：书院与园林共有的“一窗一景” → 圆形花窗母题', svg: ICONS.academy, color: '#C9A96B' },
+      trans: '转译：水袖与折扇的圆转 → 几何戏装、放射金线和青绿舞台', svg: ICONS.kunqu, color: '#23736D' },
     { id: 'cityclass', name: '读懂苏州', short: '“融城思政”与江南文化研究', motif: 'moonbridge',
       desc: '“融城思政”把整座城市变成课堂；苏州江南文化研究中心、文正智库持续研究江南文化。',
-      trans: '转译：石湖串月等在地风景 → 秋山窗景的九轮月影', svg: ICONS.cityclass, color: '#4D957C' }
+      trans: '转译：城市课堂与苏州塔影 → 橙绿书页、月洞花窗与层叠楼阁', svg: ICONS.cityclass, color: '#C45A32' },
+    { id: 'academy', name: '文正书院', short: '“文正”文脉与“融城”办学', motif: 'lattice',
+      desc: '以“文正”文脉涵养学风，以“融城”办学回应城市发展。',
+      trans: '转译：文正书院的竹影、月窗与书卷 → 墨绿底上的“先忧后乐”', svg: ICONS.academy, color: '#286A66' },
+    { id: 'pingtan', name: '评弹学校', short: '附属苏州评弹学校 · 苏州市艺术学校', motif: 'quyi',
+      desc: '携手附属苏州评弹学校、苏州市艺术学校，校校协同培养艺术人才。',
+      trans: '转译：三弦琵琶的弦线与吴语声腔 → 紫绿舞台、圆窗与评弹双伶', svg: ICONS.pingtan, color: '#5A3866' }
   ];
 
   var MOTIFS = [

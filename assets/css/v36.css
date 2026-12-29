@@ -1,0 +1,114 @@
+/* =====================================================================
+   翠微有信 v36 · 卡池内容图鉴 / 纯卡包拆封 / 明信片文字与方案预设 / 图解操作引导
+   ===================================================================== */
+/* ---------- 卡包右侧：蓝紫纯文字，金光/彩光图鉴（未获取只显示？） ---------- */
+.gacha-home{grid-template-columns:196px minmax(0,1fr) 300px;gap:13px;padding-right:19px}
+.gacha-pool{overflow-y:auto;overflow-x:hidden;padding:7px 1px 0 13px;scrollbar-width:thin;scrollbar-color:rgba(151,112,53,.45) transparent}
+.gacha-pool .pool-title{margin-bottom:6px}
+.gacha-pool .pool-title b{font-size:18px;color:#173D45!important}.gacha-pool .pool-title small{color:#6F5A35!important}
+.pool-text-only{display:grid;gap:4px;margin-bottom:5px}
+.pool-note{padding:5px 8px 6px;border-radius:9px;border:1px solid rgba(16,43,54,.16);background:rgba(255,253,244,.7);border-left:4px solid #81B8C6}
+.pool-note.q-purple{border-left-color:#B69AE0}
+.pool-note b{display:block;font:800 11.4px/1.35 var(--serif);color:#173D45;letter-spacing:.02em;margin:0 0 1px}
+.pool-note span{display:block;font-size:9px;line-height:1.45;color:#36565A}
+.pool-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:5px 1px 4px}
+.pool-section-head b{font:900 12.5px var(--serif);color:#173D45;letter-spacing:.03em;position:relative;padding-left:11px}
+.pool-section-head b::before{content:"";position:absolute;left:0;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#E2AC45;box-shadow:0 0 0 2px rgba(226,172,69,.22)}
+.pool-section-head.rb b::before{background:conic-gradient(#e47979,#e0b84e,#63c99b,#68b9e2,#aa87e6,#e584c4,#e47979)}
+.pool-section-head span{font-size:8.6px;font-weight:700;color:#775C2D}
+.pool-gold-grid,.pool-rb-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 3px}
+.pool-gold-item,.pool-rb-item{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:3px 1px 3px;border-radius:9px;border:1px solid rgba(16,43,54,.18);background:rgba(255,253,244,.8);box-shadow:0 1px 0 rgba(255,255,255,.8) inset}
+.pool-gold-item.is-unknown,.pool-rb-item.is-unknown{border-style:dashed;border-color:rgba(126,102,62,.36);background:repeating-linear-gradient(-45deg,rgba(245,232,196,.55) 0 5px,rgba(255,252,239,.7) 5px 10px)}
+.pool-gold-thumb,.pool-rb-thumb{display:grid;place-items:center;width:100%;height:43px;flex:none;overflow:hidden;border-radius:6px}
+.pool-gold-thumb img,.pool-rb-thumb img{display:block;width:100%;height:100%;object-fit:contain}
+.pool-gold-thumb img{filter:drop-shadow(0 2px 1px rgba(77,47,9,.22))}
+.pool-rb-item.is-board .pool-rb-thumb img{object-fit:cover}
+.pool-gold-thumb.is-locked,.pool-rb-thumb.is-locked{font:900 28px/1 var(--serif);color:#8A6A32;text-shadow:0 1px 0 rgba(255,255,255,.9)}
+.pool-gold-item b,.pool-rb-item b{display:block;width:100%;text-align:center;font:700 8.4px/1.3 var(--serif);color:#173D45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.pool-rb-item em{display:block;font-style:normal;font-size:7.3px;line-height:1.35;color:#5E6859;white-space:nowrap}
+.pool-rb-item.is-unknown b{font-size:11px;line-height:1.15;letter-spacing:0}
+.pool-gold-item.is-unknown b{font-size:10px}
+
+/* ---------- 拆卡：只有屏幕前的一袋可交互卡包，无窗口背景、无标题/说明文字 ---------- */
+.gacha-layer.is-tearing{--tearing-pack:1}
+.gacha-layer.is-tearing .gacha-panel{width:430px!important;height:592px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+.gacha-layer.is-tearing .gacha-panel::before{display:none!important}
+.gacha-layer.is-tearing #gachaContent{height:100%}
+.gacha-layer.is-tearing .gacha-opening{height:100%;padding:0;justify-content:center;overflow:visible}
+.gacha-layer.is-tearing .gacha-head,.gacha-layer.is-tearing .opening-head,.gacha-layer.is-tearing .tear-guidance,.gacha-layer.is-tearing .tear-glow-label{display:none!important}
+.gacha-layer.is-tearing .tear-scene{flex:none;width:430px;height:592px}
+.gacha-layer.is-tearing .tear-handle b{display:none}
+.gacha-layer.is-tearing .gacha-backdrop{background:radial-gradient(ellipse at 50% 46%,rgba(24,68,74,.42),rgba(4,19,29,.76));backdrop-filter:blur(4px)}
+.gacha-layer.is-tearing .tear-pack-stage{filter:drop-shadow(0 22px 28px rgba(0,0,0,.28))}
+
+/* ---------- 明信片：右上文字工作台 / 舞台下方保存按钮 / 右下最多三个拼贴方案 ---------- */
+.postcard-v16 .diy-shelfbar{max-height:632px;display:flex;flex-direction:column;gap:7px;overflow:visible}
+.pc-right-top{flex:none;background:rgba(255,251,241,.95);border:2px solid var(--ink);border-radius:16px;padding:8px 10px 8px;box-shadow:3px 4px 0 rgba(16,43,54,.13)}
+.pc-right-top .pc-shelf-head h3{font-size:22px;line-height:1.15;margin-top:1px}
+.pc-right-top .pc-shelf-head .kicker{font-size:9px;letter-spacing:.12em;color:var(--brick);font-weight:800}
+.pc-right-top .pc-item-shelf{margin-top:4px}
+.pc-right-top .shelf-label{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:0 0 4px;padding:0 1px}
+.pc-right-top .shelf-label b{font:800 11.5px var(--serif);color:var(--ink)}
+.pc-right-top .shelf-label span{font-size:8.4px;color:#756244;font-weight:600}
+.pc-right-top .pc-text-presets{gap:4px}
+.pc-right-top .pc-text-preset{padding:4px 6px;border-radius:9px;background:#FFFDF7}
+.pc-right-top .pc-text-editor{margin-top:6px;padding:5px 8px 6px;border:1.5px solid var(--ink);background:#FFFDF5;box-shadow:none}
+.pc-right-top .pc-text-editor textarea{height:43px}
+.pc-right-bottom{flex:1;min-height:0;display:flex;flex-direction:column;background:linear-gradient(160deg,rgba(255,249,232,.97),rgba(244,228,189,.93));border:2px solid var(--ink);border-radius:16px;padding:9px 9px 8px;box-shadow:3px 4px 0 rgba(16,43,54,.13);overflow:hidden}
+.pc-scheme-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pc-scheme-head .kicker{margin:0;font-size:8.4px;letter-spacing:.11em;font-weight:800;color:#866126}
+.pc-scheme-head h3{margin:1px 0 0;font:900 19px/1.2 var(--serif);color:var(--ink);letter-spacing:.03em}
+.pc-scheme-head>span{flex:none;padding:3px 8px;border-radius:99px;border:1.4px solid rgba(16,43,54,.4);background:#FFF9E3;color:#193C43;font:800 10px var(--sans)}
+.pc-scheme-hint{margin:5px 0 6px;font-size:9.2px;line-height:1.55;color:#52605D}
+.pc-scheme-save{width:100%;flex:none;display:flex;align-items:center;justify-content:center;border:1.8px solid var(--ink);border-radius:10px;padding:6px 8px;background:linear-gradient(180deg,#FFE9A5,#F2C765);color:#173D45;font:800 11.5px var(--serif);letter-spacing:.03em;box-shadow:2px 3px 0 rgba(16,43,54,.16);cursor:pointer;transition:transform .15s,filter .15s}
+.pc-scheme-save:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.035)}
+.pc-scheme-save:disabled{cursor:default;opacity:.72;background:#E8D9B7;color:#465653}
+.pc-scheme-list{display:flex;flex-direction:column;gap:5px;margin-top:6px;min-height:0;overflow-y:auto;padding-right:1px;scrollbar-width:thin}
+.pc-scheme-empty{display:flex;flex-direction:column;gap:3px;border:1.4px dashed rgba(16,43,54,.32);border-radius:11px;padding:12px 10px;background:rgba(255,253,242,.52)}
+.pc-scheme-empty b{font:800 12.5px var(--serif);color:#31494B}.pc-scheme-empty span{font-size:9.4px;line-height:1.55;color:#5B6C68}
+.pc-scheme-item{display:flex;align-items:center;gap:6px;padding:5px;border:1.4px solid rgba(16,43,54,.3);border-radius:11px;background:rgba(255,253,244,.9);box-shadow:1px 2px 0 rgba(16,43,54,.08)}
+.pc-scheme-thumb{position:relative;width:48px;height:52px;flex:none;border:1.4px solid #173D45;border-radius:7px;overflow:hidden;background:repeating-linear-gradient(180deg,#FFFBF0 0 5px,#E9D6AF 5px 6px)}
+.pc-scheme-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.pc-scheme-thumb>i{position:absolute;left:2px;top:2px;display:grid;place-items:center;min-width:19px;height:16px;padding:0 3px;border-radius:5px;background:#173D45;color:#FFE69C;font:800 8px var(--sans);font-style:normal}
+.pc-scheme-paper{display:grid;place-items:center;width:100%;height:100%;font:800 9px var(--serif);color:#6B705C;background:linear-gradient(160deg,#FFFDF2,#F4E8C8)}
+.pc-scheme-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pc-scheme-copy b{font:900 12px/1.25 var(--serif);color:#173D45;letter-spacing:.03em}
+.pc-scheme-copy span{display:block;font-size:8.3px;line-height:1.42;color:#465C5C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-scheme-copy span em{font-style:normal;font-weight:700;color:#173D45}
+.pc-scheme-copy small{display:block;font-size:7.8px;line-height:1.4;color:#7B6847;white-space:nowrap}
+.pc-scheme-actions{display:flex;flex-direction:column;gap:3px;flex:none}
+.pc-scheme-actions button{min-width:38px;border:1.4px solid #173D45;border-radius:7px;padding:3px 4px;font:800 9px/1.3 var(--serif);cursor:pointer}
+.pc-scheme-actions button[data-pc-scheme-apply]{background:#173D45;color:#FFF0C2}
+.pc-scheme-actions button[data-pc-scheme-delete]{background:#FFFDF4;color:#7B4635}
+.pc-scheme-actions button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+/* 保存 PNG / 换回素纸：拼贴台正下方独立操作条 */
+.pc-stage-actions{width:800px;margin-top:9px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,251,241,.96);border:2px solid var(--ink);border-radius:14px;padding:6px 8px 6px 14px;box-shadow:3px 4px 0 rgba(16,43,54,.14)}
+.pc-stage-status{display:flex;align-items:center;gap:9px;min-width:0;font-size:10px;font-weight:600;color:#697777}
+.pc-stage-status span{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+.pc-stage-status b{font:800 11.5px var(--serif);color:#173D45;max-width:165px;overflow:hidden;text-overflow:ellipsis}
+.pc-stage-status i{width:4px;height:4px;flex:none;border-radius:50%;background:#C59844}
+.pc-stage-buttons{display:flex;align-items:center;gap:7px;flex:none}
+.postcard-v16 .pc-stage-buttons .pc-clear-btn{margin:0;width:auto;flex:none;padding:8px 13px;font-size:11.3px;border-radius:10px}
+.postcard-v16 .pc-stage-buttons .pc-save-compact{margin:0;width:auto;flex:none;min-width:190px;padding:8px 15px;font-size:12px;border-radius:10px;box-shadow:2px 3px 0 rgba(16,43,54,.18)}
+
+/* ---------- 操作引导：三张图文步骤卡，图片+文字一一对应 ---------- */
+.tour-layer{z-index:96}
+.tour-card{width:1080px;max-width:calc(100% - 54px);padding:23px 30px 19px;border-radius:26px}
+.tour-card h2{font-size:31px;margin-top:6px}
+.tour-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.tour-steps li{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-height:0;padding:0;border:1.8px solid rgba(16,43,54,.26);border-radius:15px;background:#FFFDF6;overflow:hidden;box-shadow:2px 3px 0 rgba(16,43,54,.1)}
+.tour-steps li::before{left:11px;top:11px;z-index:3;width:30px;height:30px;margin-top:0;background:var(--tour);box-shadow:0 2px 0 rgba(16,43,54,.24),0 0 0 3px rgba(255,253,246,.88)}
+.tour-step-pic{position:relative;margin:0;width:100%;height:180px;flex:none;border-bottom:1.6px solid rgba(16,43,54,.2);background:var(--tour-soft);overflow:hidden}
+.tour-step-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.tour-step-pic figcaption{position:absolute;right:8px;bottom:7px;padding:3px 8px;border-radius:99px;background:rgba(16,43,54,.82);color:#FFF4CF;font:700 8.6px var(--sans);letter-spacing:.04em}
+.tour-step-copy{display:flex;flex-direction:column;gap:4px;padding:9px 12px 11px}
+.tour-step-copy em{font-style:normal;font:800 8.7px var(--sans);letter-spacing:.13em;color:var(--tour-deep)}
+.tour-step-copy p{margin:0;font-size:12.5px;line-height:1.64;font-weight:650;color:#213E48;letter-spacing:.01em}
+.tour-foot{margin-top:13px}
+.tour-once{font-size:10px}
+.tour-go{padding:9px 19px;font-size:14.5px}
+@media (max-width:1000px){
+  .tour-card{width:min(1060px,calc(100vw - 42px));max-height:calc(100vh - 30px);overflow-y:auto}
+  .tour-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  .tour-step-pic{height:150px}.tour-step-copy p{font-size:11.5px}
+}

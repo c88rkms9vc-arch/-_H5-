@@ -1,5 +1,5 @@
 /* =====================================================================
-   翠微有信 v32 · 轻量交互音效（Web Audio 合成，无外部音频文件；v28起增益2.50、四色独立音色）
+ 翠微有信 v33 · 轻量交互音效（Web Audio 合成；交互总增益3.75＝原2.50×1.5，新增嗯~/哈哈/投币）
    window.CUIHUI_SFX.play(name) / 所有按钮的通用点击反馈 / 可静音记忆
    ===================================================================== */
 (function () {
@@ -7,14 +7,14 @@
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, master = null;
   var muted = false;
-  try { muted = localStorage.getItem('cyyx-sfx-muted') === '1'; } catch (e) {}
+  try { muted = sessionStorage.getItem('cyyx-sfx-muted') === '1'; } catch (e) {}
   function ensure() {
     if (!AC) return null;
     if (!ctx) {
       try {
         ctx = new AC(); master = ctx.createGain();
-        // v28：交互音效总增益由1.80提高到2.50（较v19原1.22约+6.2dB），门限-10dB/ratio3.2保留力度并控制叠加削波
-        master.gain.value = 2.50;
+  // v33：交互音效总增益3.75＝v28–v32的2.50 × 1.5；门限-10dB/ratio3.2保留力度并控制叠加削波
+  master.gain.value = 3.75;
         var glue = ctx.createDynamicsCompressor ? ctx.createDynamicsCompressor() : null;
         if (glue) { glue.threshold.value = -10; glue.knee.value = 18; glue.ratio.value = 3.2; glue.attack.value = .003; glue.release.value = .18; master.connect(glue); glue.connect(ctx.destination); }
         else master.connect(ctx.destination);
@@ -80,6 +80,11 @@
     gachaBurst: function (t) { noise(t, .55, .036, 'bandpass', 550, 3400); [523, 784, 1047, 1568].forEach(function (f, i) { tone(t + i * .055, f, .46, 'sine', .035); }); },
     gachaCollect: function (t) { for (var i = 0; i < 4; i++) { noise(t + i * .085, .065, .037, 'bandpass', 1850 + i * 110, 1000); tone(t + i * .085 + .02, 600 + i * 70, .095, 'sine', .028, 900); } tone(t + .37, 784, .23, 'triangle', .032); }
   };
+  // v33：翠微君语气（软糯“嗯~”、轻快“哈哈！”）与翠微币抛物落袋
+  voices.ipMm = function (t) { tone(t, 246, .26, 'sine', .07, 295); tone(t + .16, 285, .34, 'triangle', .05, 330); tone(t + .3, 220, .23, 'sine', .035, 205); };
+  voices.ipHaha = function (t) { [0, .15, .33].forEach(function (d, i) { tone(t + d, 350 + i * 13, .095, 'triangle', .075, 230); tone(t + d + .035, 620, .1, 'sine', .042, 440); }); };
+  voices.coinToss = function (t) { [1319, 1568, 1760, 2093].forEach(function (f, i) { tone(t + i * .055, f, .18, 'sine', .04, f * 1.03); }); noise(t, .16, .013, 'highpass', 2600, 4800); };
+  voices.coinDrop = function (t) { tone(t, 780, .085, 'square', .022, 390); tone(t + .055, 1040, .11, 'triangle', .035, 620); noise(t + .03, .105, .02, 'bandpass', 1900, 800); };
   function play(name) {
     if (muted) return false; var c = ensure(); if (!c) return false;
     var fn = voices[name] || voices.click; try { fn(c.currentTime + .012); return true; } catch (e) { return false; }
@@ -97,5 +102,5 @@
   // 第一次轻触/按键会解锁 WebAudio（iOS / Android 浏览器要求）
   window.addEventListener('pointerdown', function unlock() { ensure(); window.removeEventListener('pointerdown', unlock); }, { passive: true });
   window.addEventListener('keydown', function unlockKey() { ensure(); window.removeEventListener('keydown', unlockKey); });
-  window.CUIHUI_SFX = { play: play, isMuted: function () { return muted; }, setMuted: function (m) { muted = !!m; try { localStorage.setItem('cyyx-sfx-muted', muted ? '1' : '0'); } catch (e) {} }, voices: voices, masterGain: function () { ensure(); return master ? master.gain.value : 0; } };
+  window.CUIHUI_SFX = { play: play, isMuted: function () { return muted; }, setMuted: function (m) { muted = !!m; try { sessionStorage.setItem('cyyx-sfx-muted', muted ? '1' : '0'); } catch (e) {} }, voices: voices, masterGain: function () { ensure(); return master ? master.gain.value : 0; } };
 })();

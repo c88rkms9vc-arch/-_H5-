@@ -49,8 +49,9 @@
   // 直接进入手账内页或地图则视为已进入，按会话进度续播。
   var onHome = /\/story\.html$/i.test(location.pathname) && (!location.hash || location.hash === '#cover');
   var ACTIVE = !onHome;
-  var ON = true, TARGET = .20, listeners = [], fadeTimer = null, starting = null;
-  try { ON = localStorage.getItem(KEY) !== '0'; } catch (e) {}
+  // v37：BGM调至原始基准音量0.20 × 1.2 = 0.24（v33曾为0.13）
+  var ON = true, TARGET = .24, listeners = [], fadeTimer = null, starting = null;
+  try { ON = sessionStorage.getItem(KEY) !== '0'; } catch (e) {}
   function ownFrames() {
     var all = document.querySelectorAll('iframe'), out = [];
     for (var i = 0; i < all.length; i++) { try { if (all[i].contentWindow) out.push(all[i].contentWindow); } catch (e) {} }
@@ -85,7 +86,7 @@
     // 等待浏览器解锁时，点音乐图标就是开始播放，不把它先启动又立刻关掉
     if (ON && audio.paused) { start(); sync(); return; }
     ON = !ON;
-    try { localStorage.setItem(KEY, ON ? '1' : '0'); } catch (e) {}
+    try { sessionStorage.setItem(KEY, ON ? '1' : '0'); } catch (e) {}
     if (ON) start(); else { try { audio.pause(); } catch (e) {} audio.volume = 0; }
     sync();
   }

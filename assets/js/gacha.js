@@ -1,7 +1,7 @@
 /* =====================================================================
-   翠微有信 v32 · 翠微卡包 · 固定蓝起步 + 分级关口 / 彩光同款三连保新
+   翠微有信 v37 · 翠微卡包 · 随机翠微君卡面 / 纯物品展示与NEW标签 / 卡池与概率
    - 玩法获得的收藏 → 1件=2枚翠微币；点中央卡包→一袋/五袋叠卡选择
-   - 起步固定蓝光；1/4=10%直接紫；2/4=20%升紫；3/4=10%金/1%彩；只升不降
+   - v35起0/4显示蓝光但开局每袋10%直接紫；仍有1/4=10%直接紫；2/4=20%升紫；3/4=10%金/1%彩；只升不降
    - 逐袋保底5紫/10金/50彩，托底只抬不降；彩光同款连续出3次→下次彩光必出未获取款
    - 7道光束向左散开，等级越高越长越强、脉动和摆荡越剧烈；每档各有独立音色
    - 彩光专属弹窗只展示本批新拥有的彩光；已拥有的重复彩光只进普通结果
@@ -11,6 +11,8 @@
   var api = null, phase = 'closed', run = null, drag = null, cutDrag = null;
   var chooserOpen = false, historyOpen = false, rainbowOpen = false, returnNotice = '', suppressPickUntil = 0;
   var idleTimer = null, timers = [];
+  var howOpen = false;
+  var chooserShownAt = 0;
   var els = {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var state = {
@@ -98,7 +100,12 @@
     if (r < .31) return 'purple';
     return 'blue';
   }
-  // v32 起步固定蓝；1/4=10%直接紫；2/4=20%升紫；3/4=10%金、1%彩。高档优先、只升不降。
+  // v35：0/4起点显示蓝光，但开袋每袋独立10%直接紫；随后1/4=10%直接紫；2/4=20%升紫；3/4=10%金、1%彩。高档优先、只升不降。
+  var OPENING_PURPLE = .10;
+  function rollOpeningOutcome(current, r) {
+    r = (typeof r === 'number' ? r : nowRandom());
+    return r < OPENING_PURPLE ? maxRarity(current, 'purple') : current;
+  }
   var GATE_STEPS = [
     { at: .25, label: '1/4', rainbow: 0, gold: 0, purple: .10 },
     { at: .5, label: '2/4', rainbow: 0, gold: 0, purple: .20 },
@@ -134,8 +141,9 @@
   }
   function pick(list) { return list[Math.floor(nowRandom() * list.length)]; }
   // v31 稀有色：稀有背景板1已改为金色品质；彩光内剩4款，按原权重剔除rare1后相对归一（15:15:10:15，总55）。
-  var RARE_WEIGHTS = [['rare2', 15], ['rare3', 15], ['rareSeal1', 10], ['rareSeal2', 15]];
-  var RARE_TOTAL = 55;
+  // v36：彩光内概率改为 梨园惊鸿10% / 春庭芳信44.6% / 朱衣惊鸿18.2% / 粉墨游园27.2%，合计100%。
+  var RARE_WEIGHTS = [['rare2', 10], ['rare3', 44.6], ['rareSeal1', 18.2], ['rareSeal2', 27.2]];
+  var RARE_TOTAL = RARE_WEIGHTS.reduce(function (a, x) { return a + x[1]; }, 0);
   function rareIdForRandom(r) {
     var x = (typeof r === 'number' ? r : nowRandom()) * RARE_TOTAL;
     for (var i = 0; i < RARE_WEIGHTS.length; i++) { var w = RARE_WEIGHTS[i][1]; if (x < w) return RARE_WEIGHTS[i][0]; x -= w; }
@@ -185,7 +193,7 @@
     var pool = [];
     if (rarity === 'blue') pool = cat.seals.concat(cat.stickers, cat.boards || []);
     else if (rarity === 'purple') pool = cat.seals.concat(cat.stickers);
-    else if (rarity === 'gold') pool = cat.seals.concat(cat.goldStickers || [], cat.rares.filter(function (x) { return x.quality === 'gold'; }));
+    else if (rarity === 'gold') pool = cat.seals.concat(cat.goldStickers || [], cat.rares.filter(function (x) { return x.quality === 'gold' && x.gachaGold; }));
     return itemFromDesc(pick(pool), rarity, cat);
   }
   function makeRun(count, forced) {
@@ -202,7 +210,7 @@
   // v29 真实抽卡先建立待揭晓的袋：在关口才升级，到3/4时结算逐袋保底，再按最终品质生成对应物品。
   function makePendingRun(count) {
     var bags = []; for (var i = 0; i < count; i++) bags.push({ rarity: 'blue' });
-    return { count: count, cost: count, rarity: 'blue', items: [], bags: bags, gates: [false, false, false], locked: false, progressive: true, progress: 0, light: '', opened: false, settled: true, ts: Date.now() };
+    return { count: count, cost: count, rarity: 'blue', items: [], bags: bags, gates: [false, false, false], initialRolled: false, locked: false, progressive: true, progress: 0, light: '', opened: false, settled: true, ts: Date.now() };
   }
   function highestBagRarity(r) {
     var best = 'blue'; (r.bags || []).forEach(function (b) { best = maxRarity(best, b.rarity); }); return best;
@@ -246,6 +254,9 @@
   }
 
   // ---------- 卡包 (纯CSS/SVG绘制，不依赖外部素材) ----------
+  // v37：移除黄色翠字圆章后，参考示例3在卡包正中加入随机表情的翠微君IP头部（6张原头部素材）。
+  var PACK_MASCOT_FACES = ['ip-boy-happy.webp', 'ip-boy-wink.webp', 'ip-boy-wow.webp', 'ip-girl-happy.webp', 'ip-girl-wink.webp', 'ip-girl-wow.webp'];
+  function packMascotSrc() { return 'assets/img/map-ip/' + PACK_MASCOT_FACES[Math.floor(Math.random() * PACK_MASCOT_FACES.length)]; }
   function packMarkup(extra) {
     return '<div class="pack ' + (extra || '') + '">' +
       '<div class="pack-crimp"></div>' +
@@ -254,41 +265,51 @@
         '<span class="pack-mini">CUIHUI · LUCKY LETTER PACK</span>' +
         '<span class="pack-name">翠微卡包</span>' +
         '<span class="pack-cn">城院手账 · 好运限定</span>' +
-        '<span class="pack-medal"><i>翠</i></span>' +
+        '<img class="pack-ip" src="' + packMascotSrc() + '" alt="" aria-hidden="true" draggable="false">' +
         '<span class="pack-star ps1"></span><span class="pack-star ps2"></span><span class="pack-star ps3"></span><span class="pack-star ps4"></span>' +
         '<span class="pack-foot">拆开有喜 · 一袋一景</span>' +
       '</div>' +
       '<div class="pack-crimp"></div>' +
     '</div>';
   }
-  function coinIco(extra) { return '<i class="gh-coin ' + (extra || '') + '" aria-hidden="true"><b>翠</b></i>'; }
+  function coinIco(extra) { return '<img class="gh-coin ' + (extra || '') + '" src="assets/img/coin/cuiwei-coin.webp" alt="" aria-hidden="true" draggable="false">'; }
   function headerHTML() {
     return '<header class="gacha-head">' +
       '<div class="gacha-brand"><span class="gacha-brand-mark">' + coinIco() + '</span><div><p class="gacha-kicker">CUIHUI LUCKY PACK · 手账好运铺</p><h2 id="gachaTitle">翠微卡包</h2></div></div>' +
-      '<button class="gacha-history-btn" data-gacha-history type="button" aria-haspopup="dialog" aria-label="打开抽象获取记录窗口"><span class="history-btn-ico" aria-hidden="true"><i></i><i></i><i></i></span><span>获取记录</span><i>' + state.stats.total + '</i></button>' +
+      '<button class="gacha-history-btn" data-gacha-history type="button" aria-haspopup="dialog" aria-label="打开抽卡获取记录窗口"><span class="history-btn-ico" aria-hidden="true"><i></i><i></i><i></i></span><span>获取记录</span><i>' + state.stats.total + '</i></button>' +
       '<div class="gacha-wallet" aria-label="我的翠微币">' + coinIco() + '<span><small>我的翠微币</small><b data-gacha-coins>' + state.coins + '</b></span></div>' +
       '<button class="gacha-close" data-gacha-close type="button" aria-label="关闭翠微卡包">×</button>' +
     '</header>';
   }
   function poolHTML() {
-    var cat = api.catalog(), gotRare = 0, tiles = '';
-    RARE_WEIGHTS.forEach(function (rw) {
-      var id = rw[0], weight = rw[1], info = cat.rares.filter(function (x) { return x.id === id; })[0] || { name: '？？？' }, got = rareOwned(id), pct = (weight / RARE_TOTAL * 100).toFixed(1) + '%';
-      if (got) gotRare++;
-      tiles += got
-        ? '<div class="pool-rare-item is-owned ' + (info.kind === 'rareSeal' ? 'is-seal' : 'is-board') + '" data-pool-rare="' + id + '"><img src="' + info.img + '" alt="' + info.name + '"><span><b>' + (info.label || info.name) + '</b><em>已相遇 · 彩光内 ' + pct + '</em></span></div>'
-        : '<div class="pool-rare-item is-unknown" data-pool-rare="' + id + '"><span class="pool-mystery" aria-hidden="true">？</span><span><b>？？？</b><em>彩光内 ' + pct + '</em></span></div>';
+    var cat = api.catalog(), gotRare = 0, rareTiles = '', goldItems = [];
+    // 蓝/紫只保留文字说明；金/彩为图片+名称图鉴。未获得时只显示「？」与名称「？」，已获得才揭示真实图片与名称。
+    (cat.seals || []).forEach(function (s) { goldItems.push({ id: s.id, name: s.label || s.name, img: (s.images || {}).gold || s.img || '', owned: ownedStyles('seal', s.id).indexOf('gold') >= 0, kind: 'seal' }); });
+    (cat.goldStickers || []).forEach(function (s) { goldItems.push({ id: s.id, name: s.label || s.name, img: (s.images || {}).gold || s.img || '', owned: ownedStyles('sticker', s.id).indexOf('gold') >= 0, kind: 'sticker' }); });
+    (cat.rares || []).forEach(function (r) { if (r.quality === 'gold' && r.gachaGold) goldItems.push({ id: r.id, name: r.label || r.name, img: r.img || '', owned: rareOwned(r.id), kind: r.kind }); });
+    var gotGold = 0, goldTiles = '';
+    goldItems.forEach(function (it, idx) {
+      if (it.owned) gotGold++;
+      goldTiles += '<div class="pool-gold-item ' + (it.owned ? 'is-owned' : 'is-unknown') + ' pool-kind-' + it.kind + '" data-pool-gold="' + it.id + '" title="' + escHtml(it.owned ? it.name : '尚未获得的金辉珍品') + '">' +
+        (it.owned ? '<span class="pool-gold-thumb"><img src="' + it.img + '" alt="' + escHtml(it.name) + '" draggable="false"></span><b>' + escHtml(it.name) + '</b>' : '<span class="pool-gold-thumb is-locked" aria-hidden="true">？</span><b>？</b>') +
+      '</div>';
     });
-    return '<aside class="gacha-pool" aria-label="奖池说明">' +
-      '<div class="pool-title"><b>四色光 · 奖池一览</b><small>QUALITY POOL</small></div>' +
-      '<ul class="pool-list">' +
-        '<li class="pool-q q-blue"><i></i><div><b>蓝光 · 普通物品</b><span>校园风景 / 四时窗景 / 文化建设里获得的收藏</span></div></li>' +
-        '<li class="pool-q q-purple"><i></i><div><b>紫光 · 特别款式</b><span>光滑光泽的火漆印 / 原色贴纸（贴纸不换色）</span></div></li>' +
-        '<li class="pool-q q-gold"><i></i><div><b>金光 · 奇珍款式</b><span>金辉火漆印、金辉稀有背景板「烟水芳华」与四款新金品质贴纸</span></div></li>' +
-        '<li class="pool-q q-rainbow"><i></i><div><b>彩光 · 稀有款式</b><span>两张稀有背景板 + 两枚稀有火漆印 · 抽中后揭晓</span></div></li>' +
-      '</ul>' +
-      '<div class="pool-rare-head"><b>彩光彩蛋 · 四款待揭晓</b><span>' + gotRare + ' / ' + RARE_WEIGHTS.length + ' 已相遇</span></div><div class="pool-rares">' + tiles + '</div>' +
-      '<p class="pool-odds"><b>起步光色</b>　固定蓝光；到关口才判定升档<br><b>关口升档</b>　1/4：10%直接紫 · 2/4：20%紫<br>3/4：金10%·彩1% · 只升不降<br><b>逐袋保底</b>　5袋内紫 · 10袋内金 · 最高彩光50袋<br>彩光内4款按15:15:10:15归一 · 重复返1币<br><b>彩光保新</b>　同款连续出3次 → 下次彩光必未获取</p>' +
+    RARE_WEIGHTS.forEach(function (rw) {
+      var id = rw[0], weight = rw[1], info = cat.rares.filter(function (x) { return x.id === id; })[0] || { name: '？', label: '？' }, got = rareOwned(id), pct = (weight / RARE_TOTAL * 100).toFixed(1) + '%';
+      if (got) gotRare++;
+      rareTiles += '<div class="pool-rb-item ' + (got ? 'is-owned' : 'is-unknown') + ' ' + (info.kind === 'rareSeal' ? 'is-seal' : 'is-board') + '" data-pool-rare="' + id + '" title="' + escHtml(got ? info.name : '尚未获得的彩光秘宝') + '">' +
+        (got ? '<span class="pool-rb-thumb"><img src="' + info.img + '" alt="' + escHtml(info.name) + '" draggable="false"></span>' : '<span class="pool-rb-thumb is-locked" aria-hidden="true">？</span>') +
+        '<b>' + escHtml(got ? (info.label || info.name) : '？') + '</b><em>彩光内 ' + pct + '</em></div>';
+    });
+    return '<aside class="gacha-pool" aria-label="卡池内容信息">' +
+      '<div class="pool-title"><b>卡池内容信息</b><small>POOL CONTENTS</small></div>' +
+      '<div class="pool-text-only">' +
+        '<div class="pool-note q-blue"><b>蓝光 · 普通物品</b><span>校园风景 / 四时窗景 / 文化建设里获得的收藏</span></div>' +
+        '<div class="pool-note q-purple"><b>紫光 · 特别款式</b><span>光滑光泽的火漆印 / 原色贴纸（贴纸不换色）</span></div>' +
+      '</div>' +
+      '<div class="pool-section-head gold"><b>金光 · 奇珍图鉴</b><span>已遇 ' + gotGold + ' / ' + goldItems.length + '</span></div><div class="pool-gold-grid">' + goldTiles + '</div>' +
+      '<div class="pool-section-head rb"><b>彩光 · 稀有图鉴</b><span>已遇 ' + gotRare + ' / ' + RARE_WEIGHTS.length + '</span></div><div class="pool-rb-grid">' + rareTiles + '</div>' +
+      '<p class="pool-odds">彩光内4款按10 : 44.6 : 18.2 : 27.2归一；概率仅作内部记录，不在界面展开规则。</p>' +
     '</aside>';
   }
   function renderHome() {
@@ -297,7 +318,8 @@
         '<aside class="gacha-wallet-big">' +
           '<p class="gh-eyebrow">LUCKY COINS</p><h3>翠微币</h3>' +
           '<div class="coin-orb">' + coinIco('is-big') + '<b data-gacha-coins>' + state.coins + '</b></div>' +
-          '<p class="coin-intro">在校园风景、四时窗景、文化建设里每获得一件新收藏，就得到 <b>2</b> 枚翠微币。</p>' +
+ 		  '<p class="coin-intro">在校园风景、四时窗景、文化建设里每获得一件新收藏，就得到 <b>2</b> 枚翠微币。</p>' +
+          '<button type="button" class="coin-how-btn" data-coin-how><span>获取方式</span><small>怎样得到翠微币？</small></button>' +
           '<div class="coin-price"><span><b>1</b><small>枚 · 打开一袋</small></span><span><b>5</b><small>枚 · 连开五袋</small></span></div>' +
           '<p class="coin-back">开出已有款式，返还 1 枚翠微币</p>' +
           '<p class="pity-mini"><span><i></i>紫光保底：5袋内</span><span><i></i>金光保底：10袋内</span><span><i></i>彩光保底：50袋内</span></p>' +
@@ -314,10 +336,20 @@
         poolHTML() +
       '</div>' +
       (returnNotice ? '<div class="gacha-return-note" role="status"><span>收</span>' + escHtml(returnNotice) + '</div>' : '') +
-      pickerHTML();
+      pickerHTML() + howHTML();
     updateCoins(); scheduleShake(900 + Math.random() * 1700);
   }
   function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function howHTML() {
+    var rows = [
+      ['scenery', '01', '校园风景', '点选风物图签，再点或拖动剪影逐一点亮；每获得一件新的校园风景收藏，就会得到 2 枚翠微币。'],
+      ['windows', '02', '四时窗景', '握住小剪刀沿窗景外圈虚线顺时针剪一周，剪下新的四季窗景火漆印，每枚可得 2 枚翠微币。'],
+      ['culture', '03', '文化建设', '刮开文化海报、收下其中的文化贴纸；每获得一枚新贴纸，就会得到 2 枚翠微币。']
+    ];
+    return '<div class="gacha-how-layer" data-coin-how-layer hidden><div class="gacha-how-veil" data-coin-how-close></div><section class="gacha-how-card" role="dialog" aria-modal="true" aria-labelledby="coinHowTitle"><button class="gacha-how-close" type="button" data-coin-how-close aria-label="关闭翠微币获取方式">×</button><p class="gh-eyebrow">HOW TO GET COINS · 好运从手账来</p><h3 id="coinHowTitle">获得翠微币的三种方式</h3><div class="coin-how-list">' + rows.map(function (r) { return '<div class="coin-how-row"><span class="coin-how-no">' + r[1] + '</span><div><b>' + r[2] + '</b><p>' + r[3] + '</p></div><button type="button" class="coin-go-btn" data-coin-go="' + r[0] + '">前往 <i>→</i></button></div>'; }).join('') + '</div><p class="coin-how-tip">每件新收藏都会化成翠微币，收齐后不妨回来试试手气。</p></section></div>';
+  }
+  function showHow() { var l = $('[data-coin-how-layer]'); if (!l) return; howOpen = true; l.hidden = false; requestAnimationFrame(function () { l.classList.add('is-show'); }); if (api.sound) api.sound('light'); }
+  function hideHow() { var l = $('[data-coin-how-layer]'); if (!l) return; howOpen = false; l.classList.remove('is-show'); setTimeout(function () { if (!howOpen) l.hidden = true; }, 180); }
   function pickerHTML() {
     var fan = '';
     for (var i = 1; i <= 5; i++) fan += packMarkup('pickStackPack');
@@ -336,6 +368,8 @@
   function showChooser() {
     if (phase !== 'home' || chooserOpen) return;
     chooserOpen = true; clearTimeout(idleTimer);
+    // v33修复：pointerup展开选择层后同一次手势尾随的click不得穿透到刚出现的抽卡按钮
+    chooserShownAt = Date.now();
     var p = $('[data-gacha-picker]'); if (p) { p.hidden = false; requestAnimationFrame(function () { if (p) p.classList.add('is-show'); }); }
     els.layer.classList.add('is-picking');
     if (api.sound) api.sound('gachaStart'); if (api.haptic) api.haptic(7);
@@ -348,7 +382,7 @@
     var hero = $('.gacha-hero-pack'); if (hero) { try { hero.focus({ preventScroll: true }); } catch (e) {} }
     if (phase === 'home') scheduleShake(1500 + Math.random() * 1800);
   }
-  // ---------- v27 · 抽象获取记录窗口（只展示品质之光与文字，不复用物品立绘） ----------
+  // ---------- v35 · 抽卡获取记录窗口（只展示品质之光与文字，不复用物品立绘） ----------
   function timeText(ts) {
     var d = new Date(ts || Date.now()), hh = d.getHours(), mm = d.getMinutes(), ss = d.getSeconds();
     return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
@@ -363,7 +397,7 @@
       return '<li class="history-row q-' + h.quality + '"><span class="history-sigil" aria-hidden="true"><i></i><b></b></span><span class="history-copy"><b>' + escHtml(h.name) + '</b><small>' + QUALITY[h.quality].tier + ' · ' + escHtml(h.sub || '') + '</small></span><span class="history-tag ' + (h.isNew ? 'is-new' : 'is-dup') + '">' + (h.isNew ? '新收录' : '已有 · 返还1枚') + '</span><time>' + timeText(h.ts) + '</time></li>';
     }).join('');
     els.history.innerHTML = '<div class="history-veil" data-gacha-history-close></div><section class="gacha-history-window" role="dialog" aria-modal="true" aria-labelledby="gachaHistoryTitle">' +
-      '<header class="history-head"><div><p class="gh-eyebrow">ABSTRACT ACQUISITION LOG · 只记光与名字</p><h3 id="gachaHistoryTitle">抽象获取记录</h3><p>每一袋的色光、名字与归处，按获得时间倒序。</p></div><button class="history-close" type="button" data-gacha-history-close aria-label="关闭获取记录">×</button></header>' +
+      '<header class="history-head"><div><p class="gh-eyebrow">DRAW ACQUISITION LOG · 只记光与名字</p><h3 id="gachaHistoryTitle">抽卡获取记录</h3><p>每一袋的色光、名字与归处，按获得时间倒序。</p></div><button class="history-close" type="button" data-gacha-history-close aria-label="关闭获取记录">×</button></header>' +
       '<div class="history-stats"><div class="q-blue"><i></i><b>' + st.blue + '</b><small>蓝光</small></div><div class="q-purple"><i></i><b>' + st.purple + '</b><small>紫光</small></div><div class="q-gold"><i></i><b>' + st.gold + '</b><small>金光</small></div><div class="q-rainbow"><i></i><b>' + st.rainbow + '</b><small>彩光</small></div><span class="history-total"><b>' + st.total + '</b><small>累计获取</small></span></div>' +
       '<div class="history-list"><ul>' + rows + '</ul></div>' +
       '<footer class="history-foot"><span><i></i>同款重复会注明“已有 · 返还1枚”</span><span>保底进度：' + pityText() + '</span></footer>' +
@@ -392,7 +426,7 @@
   function openingHTML() {
     var r = run;
     return '<div class="gacha-opening" data-opening>' +
-      '<div class="opening-head"><span class="gh-eyebrow">GLOW ALONG THE SEAM · 渐进变色</span><h3>沿竖向中缝滑下，看光色逐级绽放</h3><p>按住 <b>剪刀拉头</b> 沿竖向虚线向下滑。起步固定蓝光；1/4有10%机会直接升紫，2/4有20%机会升紫，3/4有10%升金、1%升彩。只升不降，越高光束越剧烈。</p></div>' +
+      '<div class="opening-head"><span class="gh-eyebrow">GLOW ALONG THE SEAM · 渐进变色</span><h3>沿竖向中缝滑下，看光色逐级绽放</h3><p>按住 <b>剪刀拉头</b>，沿竖向虚线缓慢下滑；蓝光起步，<b>0/4 有 10% 概率直接翻成紫光</b>。</p></div>' +
       '<div class="tear-scene">' +
         '<div class="tear-back-glow"></div>' +
         '<div class="tear-pack-stage"><div class="tear-pack" data-tear-pack data-light="" style="--tear:0">' +
@@ -409,7 +443,7 @@
         '</div></div>' +
         '<div class="tear-glow-label" data-glow-label><i></i><span>拉链未动，中缝里藏着什么光？</span></div>' +
       '</div>' +
-      '<div class="tear-guidance"><span class="guide-dot is-on" data-gate="0"><i></i><b>1/4 · 25%</b><small>10%直接紫 · 其余蓝光</small></span><span class="guide-line"></span><span class="guide-dot" data-gate="1"><i></i><b>2/4 · 50%</b><small>20%升紫光</small></span><span class="guide-line"></span><span class="guide-dot" data-gate="2"><i></i><b>3/4 · 75%</b><small>金10% · 彩1%</small></span><span class="guide-line"></span><span class="guide-dot" data-gate="3"><i></i><b>4/4 · 100%</b><small>开袋见好物</small></span></div>' +
+      '<div class="tear-guidance"><span class="guide-dot is-on" data-gate="start"><i></i><b>0/4 · 起步</b><small>蓝光起步 · 10%直接紫光</small></span><span class="guide-line"></span><span class="guide-dot" data-gate="1"><i></i><b>1/4 · 25%</b><small>10%直接紫 · 其余蓝光</small></span><span class="guide-line"></span><span class="guide-dot" data-gate="2"><i></i><b>2/4 · 50%</b><small>20%升紫光</small></span><span class="guide-line"></span><span class="guide-dot" data-gate="3"><i></i><b>3/4 · 75%</b><small>金10% · 彩1%</small></span><span class="guide-line"></span><span class="guide-dot" data-gate="4"><i></i><b>4/4 · 100%</b><small>开袋见好物</small></span></div>' +
     '</div>';
   }
   function updateLightLabel(light, p) {
@@ -428,7 +462,7 @@
     pack.style.setProperty('--tear', p.toFixed(4));
     pack.style.setProperty('--tear-remain', ((1 - p) * 100).toFixed(2) + '%');
     var tr = $('[data-gacha-track]'); if (tr) { tr.style.setProperty('--tear', p.toFixed(4)); tr.setAttribute('aria-valuenow', String(Math.round(p * 100))); }
-    Array.prototype.forEach.call(document.querySelectorAll('[data-opening] [data-gate]'), function (g, i) { g.classList.toggle('is-reached', p >= [.25, .5, .75, 1][i] - .001); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-opening] [data-gate]'), function (g, i) { g.classList.toggle('is-reached', p >= [0, .25, .5, .75, 1][i] - .001); });
   }
   function setRunLight(l, p) {
     if (!run || !l || l === run.light) return;
@@ -441,6 +475,8 @@
     if (!run || phase !== 'opening' || run.opened) return;
     p = Math.max(0, Math.min(1, p)); run.progress = p; paintTear(p);
     if (p > 0 && run.bags) {
+      // v35：0/4显示蓝光；第一次开始下移时每袋先独立判定10%直接紫，再进入原分级关口。
+      if (!run.initialRolled) { run.initialRolled = true; run.bags.forEach(function (b) { if (b.rarity !== 'rainbow') b.rarity = rollOpeningOutcome(b.rarity); }); }
       for (var g = 0; g < GATE_STEPS.length; g++) if (p >= GATE_STEPS[g].at - .001 && !run.gates[g]) processGate(run, g);
       if (run.gates[2]) materializePendingRun(run);
       setRunLight(highestBagRarity(run), p);
@@ -464,11 +500,9 @@
 
   // ---------- 开袋结果 ----------
   function resultHTML() {
-    var items = run.items, q = run.rarity, copy = RESULT_COPY[q], dup = items.filter(function (it) { return !it.wasNew; }).length;
-    var total = items.length;
-    var html = headerHTML() + '<div class="gacha-result' + (total === 1 ? ' is-single' : ' is-multi') + '" data-result data-rarity="' + q + '">' +
+    var items = run.items, q = run.rarity, total = items.length;
+    var html = '<div class="gacha-result' + (total === 1 ? ' is-single' : ' is-multi') + '" data-result data-rarity="' + q + '">' +
       '<div class="result-aura" aria-hidden="true"><i></i><i></i><i></i></div>' +
-      '<div class="result-head"><p class="gh-eyebrow">LIGHT OF LUCK · ' + QUALITY[q].tone + '</p><h3>' + copy[0] + '</h3><p>' + copy[1] + ' <span>' + (total === 1 ? '这一袋开出 1 件好物。' : '五袋连开，共 5 件好物。') + '</span></p></div>' +
       '<div class="result-loot">';
     items.forEach(function (it, i) {
       var fx = total === 1 ? 0 : (i - (total - 1) / 2) * 175;
@@ -476,16 +510,17 @@
         '<div class="loot-frame"><span class="loot-spark ls1"></span><span class="loot-spark ls2"></span><span class="loot-corner lc1"></span><span class="loot-corner lc2"></span>' +
           '<div class="loot-art"><img src="' + it.img + '" alt="' + it.name + '" draggable="false"></div>' +
           '<span class="loot-tier">' + QUALITY[it.quality].tier + '</span>' +
+          (it.wasNew ? '<span class="loot-new-tag" aria-label="新获得">NEW</span>' : '') +
         '</div>' +
-        '<div class="loot-info"><b>' + it.name + '</b><small>' + it.sub + '</small><span class="loot-status' + (it.wasNew ? ' is-new' : ' is-dup') + '">' + (it.wasNew ? 'NEW · 新款式' : '已有 · 返还 1 翠微币') + '</span></div>' +
+        '<div class="loot-info"><b>' + it.name + '</b></div>' +
       '</article>';
     });
-    html += '</div><div class="result-foot"><span class="result-pick">' + (dup ? '含 ' + dup + ' 件已有款式，收下后返还 ' + dup + ' 枚翠微币' : '全部都是新收藏，快收进背包吧') + '</span><button class="result-collect" data-gacha-collect type="button">轻点空白处，收进我的背包 →</button></div></div>';
-    return html.replace('class="gacha-result', 'class="gacha-result result-loot-wrap');
+    html += '</div></div>';
+    return html;
   }
   function renderResult() {
     if (!run) return; phase = 'result'; clearTimers();
-    els.layer.classList.remove('is-tearing');
+    els.layer.classList.remove('is-tearing'); els.layer.classList.add('is-result');
     var dup = simulate(run.items, api.catalog());
     run.settled = true;
     els.layer.dataset.rarity = run.rarity;
@@ -506,7 +541,7 @@
     var items = run.items.filter(function (it) { return it.quality === 'rainbow' && it.wasNew; }); if (!items.length) return;
     var cards = items.map(function (it, i) {
       var arc = it.kind === 'rareSeal' ? 'is-seal' : 'is-board';
-      return '<article class="rainbow-treasure ' + arc + '" style="--ri:' + i + '"><div class="rainbow-art"><img src="' + it.img + '" alt="' + it.name + '" draggable="false"><span class="rainbow-shine"></span></div><div class="rainbow-copy"><span class="rainbow-tier">稀有款式 · 彩光限定</span><b>' + it.name + '</b><small>' + it.sub + '</small><em>' + (it.wasNew ? '新相遇' : '已有 · 将返还 1 枚翠微币') + '</em></div></article>';
+      return '<article class="rainbow-treasure ' + arc + '" style="--ri:' + i + '"><div class="rainbow-art"><img src="' + it.img + '" alt="' + it.name + '" draggable="false"><span class="rainbow-shine"></span></div>' + (it.wasNew ? '<span class="loot-new-tag rainbow-new-tag" aria-label="新获得">NEW</span>' : '') + '<div class="rainbow-copy"><b>' + it.name + '</b></div></article>';
     }).join('');
     els.rainbow.innerHTML = '<div class="rainbow-veil" data-rainbow-close></div><section class="rainbow-window" role="dialog" aria-modal="true" aria-labelledby="rainbowTitle">' +
       '<div class="rainbow-orbit" aria-hidden="true"><i></i><i></i><i></i></div><button class="rainbow-close" type="button" data-rainbow-close aria-label="关闭彩光弹窗">×</button>' +
@@ -661,6 +696,10 @@
   // ---------- 统一事件 ----------
   function onClick(e) {
     if (phase === 'closed') return;
+    if (e.target.closest('[data-coin-how-close]')) { hideHow(); return; }
+    if (e.target.closest('[data-coin-how]')) { showHow(); return; }
+    if (e.target.closest('[data-coin-go]')) { var task = e.target.closest('[data-coin-go]').dataset.coinGo; hideHow(); if (api.taskGo) api.taskGo(task); else if (window.CUIHUI_APP && CUIHUI_APP.gotoTask) CUIHUI_APP.gotoTask(task); return; }
+    if (howOpen) return;
     if (rainbowOpen) { if (e.target.closest('[data-rainbow-close]')) hideRainbowReveal(); return; }
     if (e.target.closest('[data-gacha-history]')) { toggleHistory(); return; }
     if (e.target.closest('[data-gacha-history-close]')) { historyOpen = false; renderHistory(); if (api.sound) api.sound('tab'); return; }
@@ -669,6 +708,7 @@
     if (phase === 'home') {
       if (e.target.closest('[data-gacha-pick-cancel]')) { hideChooser(); return; }
       var c = e.target.closest('[data-gacha-draw]'); if (c) {
+        if (Date.now() - chooserShownAt < 380) return;
         var n = Number(c.dataset.gachaDraw);
         if (state.coins < n) { wiggle($('.gacha-pick-panel') || $('.gacha-wallet-big')); if (api.sound) api.sound('wrong'); if (api.toast) api.toast('翠微币不足，还差 ' + (n - state.coins) + ' 枚。去校园风景、四时窗景、文化建设里收新藏品吧'); return; }
         returnNotice = ''; chooserOpen = false; rainbowOpen = false; els.layer.classList.remove('is-picking');
@@ -682,10 +722,7 @@
       }
       return;
     }
-    if (phase === 'result') {
-      if (e.target.closest('[data-gacha-collect]')) { collectResult(); return; }
-      if (!e.target.closest('.gacha-loot') && !e.target.closest('.result-head') && !e.target.closest('.gacha-head')) collectResult();
-    }
+    if (phase === 'result') collectResult();
   }
   function init(a) {
     api = a; els.layer = $('#gachaLayer'); els.content = $('#gachaContent'); els.toss = $('#gachaToss'); els.history = $('#gachaHistoryOverlay'); els.rainbow = $('#rainbowReveal');
@@ -699,6 +736,7 @@
     window.addEventListener('pointerup', onDragUp); window.addEventListener('pointercancel', onDragUp);
     window.addEventListener('pointerup', onCutUp); window.addEventListener('pointercancel', onCutUp);
     var entry = $('#gachaEntry'); if (entry) entry.addEventListener('click', open);
+    document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('.gacha-backdrop')) { if (phase === 'home') close(false); } });
     renderEntry(); updateCoins();
   }
   window.CUIHUI_GACHA = {
@@ -709,6 +747,6 @@
     rollRarity: rollRarity, _state: state, history: function () { return state.history.slice(); }, stats: function () { return Object.assign({}, state.stats); },
     pity: function () { return { purple: state.pity.purple, gold: state.pity.gold, rainbow: state.pity.rainbow, limits: PITY }; },
     rainbowStreak: function () { return Object.assign({}, state.rainbowStreak); },
-    _debug: { makeRun: function (n, forced) { return makeRun(n, forced); }, makePendingRun: makePendingRun, gateOutcome: rollGateOutcome, processGate: processGate, highestBagRarity: highestBagRarity, materialize: materializePendingRun, simulate: function (items) { return simulate(items, api.catalog()); }, collect: collectResult, rareFor: rareIdForRandom, weightedRare: rareIdsWeighted, rollWithPity: rollRarityWithPity, gates: GATE_STEPS }
+    _debug: { makeRun: function (n, forced) { return makeRun(n, forced); }, makePendingRun: makePendingRun, gateOutcome: rollGateOutcome, openingOutcome: rollOpeningOutcome, processGate: processGate, highestBagRarity: highestBagRarity, materialize: materializePendingRun, simulate: function (items) { return simulate(items, api.catalog()); }, collect: collectResult, rareFor: rareIdForRandom, weightedRare: rareIdsWeighted, rollWithPity: rollRarityWithPity, gates: GATE_STEPS }
   };
 })();

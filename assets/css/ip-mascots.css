@@ -154,6 +154,8 @@
   transform: rotate(45deg);
 }
 .ip-mascot.is-talking .ip-bubble { visibility: visible; animation: ipBubblePop .38s cubic-bezier(.17,.88,.27,1.22) both; }
+.ip-mascot.is-explaining .ip-bubble { white-space: normal; width: 292px; max-width: 292px; padding: 12px 17px; font: 700 14px/1.55 var(--sans,"Noto Sans SC",sans-serif); text-align: left; border-radius: 19px 19px 19px 6px; box-shadow: 4px 5px 0 rgba(16,43,54,.2), inset 0 1px 0 rgba(255,255,255,.9); }
+.ip-mascot.is-explaining .ip-bubble::after { left: 42px; }
 @keyframes ipBubblePop {
   0% { opacity: 0; transform: translate(-50%, 9px) scale(.82) rotate(-2deg); }
   66% { opacity: 1; transform: translate(-50%, -3px) scale(1.035) rotate(.8deg); }
