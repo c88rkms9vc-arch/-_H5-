@@ -1,0 +1,98 @@
+/* ===== v43 · 手机端适配：操作引导不再按窄视口二次压缩；地图新物弹窗改为横屏版式 ===== */
+
+/* 1) 文化建设/全站首次翻阅引导
+   画板在手机上由 fitStage() 整体缩放（横屏）或旋转90°后缩放（竖屏），
+   旧 @media(max-width:1000px) 的 width:calc(100vw-42px) 会在缩放前再按物理视口缩一次。
+   回到画板内部的逻辑像素尺寸，并放大图/文/按钮以适配缩放后的手机屏幕。 */
+@media (max-width:1000px){
+  .tour-card{width:1200px;max-width:calc(100% - 54px);max-height:none;overflow-y:visible}
+}
+body.is-mobile-landscape .tour-layer .tour-card,
+body.is-portrait-board .tour-layer .tour-card{
+  width:1200px;max-width:calc(100% - 54px);max-height:none;overflow-y:visible;
+  padding:22px 30px 20px;border-radius:26px;
+}
+/* 横屏手机构图区（.tour-layer）仍覆盖整个画板，但初始可见高度只有 100vh。
+   fitStage() 按当前缩放写入 --tour-shift，把卡片在可见区域内垂直居中而不是以溢出的画板底部居中。 */
+body.is-mobile-landscape .tour-card{top:var(--tour-shift,0px)}
+body.is-mobile-landscape .tour-card h2,
+body.is-portrait-board .tour-card h2{font-size:38px;line-height:1.2;margin-top:6px}
+body.is-mobile-landscape .tour-head,
+body.is-portrait-board .tour-head{padding-right:76px}
+body.is-mobile-landscape .tour-badge,
+body.is-portrait-board .tour-badge{font-size:15px;padding:5px 14px;gap:8px;border-width:2px}
+body.is-mobile-landscape .tour-badge::before,
+body.is-portrait-board .tour-badge::before{width:9px;height:9px}
+body.is-mobile-landscape .tour-no,
+body.is-portrait-board .tour-no{font-size:18px}
+body.is-mobile-landscape .tour-close,
+body.is-portrait-board .tour-close{width:80px;height:80px;right:10px;top:10px;font-size:42px;border-width:3px}
+body.is-mobile-landscape .tour-steps,
+body.is-portrait-board .tour-steps{gap:16px;margin-top:10px}
+body.is-mobile-landscape .tour-steps li,
+body.is-portrait-board .tour-steps li{border-radius:17px;box-shadow:2px 3px 0 rgba(16,43,54,.1)}
+body.is-mobile-landscape .tour-steps li::before,
+body.is-portrait-board .tour-steps li::before{left:12px;top:12px;width:44px;height:44px;font-size:20px;border-width:2px}
+body.is-mobile-landscape .tour-step-pic,
+body.is-portrait-board .tour-step-pic{height:205px}
+body.is-mobile-landscape .tour-step-pic figcaption,
+body.is-portrait-board .tour-step-pic figcaption{right:10px;bottom:9px;padding:4px 10px;font-size:13px}
+body.is-mobile-landscape .tour-step-copy,
+body.is-portrait-board .tour-step-copy{padding:11px 14px 13px;gap:5px}
+body.is-mobile-landscape .tour-step-copy em,
+body.is-portrait-board .tour-step-copy em{font-size:14px;line-height:1.4}
+body.is-mobile-landscape .tour-step-copy p,
+body.is-portrait-board .tour-step-copy p{font-size:24px;line-height:1.5;font-weight:650;letter-spacing:0}
+body.is-mobile-landscape .tour-foot,
+body.is-portrait-board .tour-foot{margin-top:12px;gap:18px}
+body.is-mobile-landscape .tour-once,
+body.is-portrait-board .tour-once{font-size:15px;line-height:1.4}
+body.is-mobile-landscape .tour-go,
+body.is-portrait-board .tour-go{font-size:24px;line-height:1.25;min-height:100px;padding:14px 28px;border-width:3px}
+@media (orientation:landscape) and (max-height:340px){
+  body.is-mobile-landscape .tour-go{min-height:112px}
+}
+/* 风景/窗景/明信片的引导文案更长：在矮横屏上略收图片高度，为卡片留出上下呼吸位，文化与整体字号不缩小。 */
+@media (orientation:landscape) and (max-height:440px){
+  body.is-mobile-landscape .tour-layer[data-page="scenery"] .tour-step-pic,
+  body.is-mobile-landscape .tour-layer[data-page="windows"] .tour-step-pic{height:180px}
+  body.is-mobile-landscape .tour-layer[data-page="postcard"] .tour-step-pic{height:150px}
+}
+
+/* 2) 地图连击新物弹窗
+   横屏手机：改成横向双栏（物品在左，标题/说明/收下在右），降低高度避免上下出屏。
+   竖屏画板模式：页面整体顺时针转90°，弹窗也跟着转90°，与页面方向一致；按竖屏高度反向给足横板宽度。 */
+body.is-mobile-landscape .map-reward-modal,
+body.is-portrait-board .map-reward-modal{padding:8px 12px}
+body.is-mobile-landscape .map-reward-card,
+body.is-portrait-board .map-reward-card{
+  box-sizing:border-box;width:min(820px,calc(100vw - 24px));max-height:none;
+  display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);
+  grid-template-areas:"items kicker" "items title" "items note" "items ok";
+  column-gap:22px;row-gap:7px;align-items:center;
+  padding:22px 30px 20px;border-radius:26px;text-align:left;
+}
+body.is-portrait-board .map-reward-card{position:absolute;left:50%;top:50%;width:min(820px,calc(100vh - 32px));transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center}
+body.is-mobile-landscape .map-reward-kicker,
+body.is-portrait-board .map-reward-kicker{grid-area:kicker;margin:0;padding-right:46px;font-size:12.5px;line-height:1.4;letter-spacing:.13em;text-align:left}
+body.is-mobile-landscape .map-reward-card h2,
+body.is-portrait-board .map-reward-card h2{grid-area:title;margin:0;font-size:clamp(24px,3.2vw,29px);line-height:1.24;letter-spacing:0;text-align:left}
+body.is-portrait-board .map-reward-card h2{font-size:clamp(24px,3.2vh,29px)}
+body.is-mobile-landscape .map-reward-items,
+body.is-portrait-board .map-reward-items{grid-area:items;display:flex;flex-wrap:nowrap;gap:10px;justify-content:center;align-items:flex-start;min-width:0;width:100%}
+body.is-mobile-landscape .map-reward-item,
+body.is-portrait-board .map-reward-item{width:150px;flex:0 1 150px;min-width:0;gap:3px}
+body.is-mobile-landscape .map-reward-item img,
+body.is-portrait-board .map-reward-item img{width:115px;max-width:100%;height:auto;aspect-ratio:1/1;padding:4px;box-sizing:border-box}
+body.is-mobile-landscape .map-reward-item:has(img[alt="荷风同舟"]) img,
+body.is-portrait-board .map-reward-item:has(img[alt="荷风同舟"]) img{height:auto;aspect-ratio:115/91}
+body.is-mobile-landscape .map-reward-item b,
+body.is-portrait-board .map-reward-item b{font-size:15px;line-height:1.35;text-align:center}
+body.is-mobile-landscape .map-reward-item small,
+body.is-portrait-board .map-reward-item small{font-size:10px;line-height:1.35;text-align:center}
+body.is-mobile-landscape .map-reward-note,
+body.is-portrait-board .map-reward-note{grid-area:note;margin:0;font-size:13px;line-height:1.55;text-align:left}
+body.is-mobile-landscape .map-reward-close,
+body.is-portrait-board .map-reward-close{right:13px;top:12px;width:44px;height:44px;font-size:27px;border-width:2.5px}
+body.is-mobile-landscape .map-reward-ok,
+body.is-portrait-board .map-reward-ok{grid-area:ok;justify-self:start;margin-top:3px;min-height:44px;padding:10px 26px;font-size:15px}
