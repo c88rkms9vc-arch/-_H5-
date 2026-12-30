@@ -787,10 +787,12 @@
     mapViewport.addEventListener('pointermove', onMapMove);
     mapViewport.addEventListener('pointerup', onMapUp);
     mapViewport.addEventListener('pointercancel', onMapUp);
-    // v21 · 点击地图空白（且不是拖拽/双指缩放）就收起详情并平滑回到总览
+    // v45 · 点击地图空白（且不是拖拽/双指缩放）只把镜头平滑拉回总览；保留当前选中的位置标、
+    // 右侧导览详情和左上实拍贴纸卡，不再调用 closePanel() 关闭两侧信息窗口。
+    // 要关闭详情仍可点右侧×、按Esc、切换模式/离开地图，这些入口保持原逻辑。
     mapViewport.addEventListener('click', function (e) {
       if (mapDragMoved || (e.target.closest && e.target.closest('.poi, .b-poi'))) return;
-      closePanel(); resetCam(true);
+      resetCam(true);
     });
     mapViewport.addEventListener('wheel', function (e) {
       e.preventDefault();
@@ -952,12 +954,12 @@
       state.storyLoaded = true;
       state.storyPage = page;
       state.storyReady = false;
-      storyFrame.src = 'story.html?v=44.0#' + page;
+      storyFrame.src = 'story.html?v=45.0#' + page;
     } else if (state.storyPage !== page) {
       // 同一 iframe 文档只改 hash：由 story 内部的 hashchange → jumpToPage 切换章节，
       // 不会触发新的 load 事件，所以保持 storyReady = true，避免多等兜底计时。
       state.storyPage = page;
-      storyFrame.src = 'story.html?v=44.0#' + page;
+      storyFrame.src = 'story.html?v=45.0#' + page;
     }
     if (reduceMotion) { revealStory(); return; }
     state.transitioning = true;
