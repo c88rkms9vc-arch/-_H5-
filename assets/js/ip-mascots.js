@@ -148,7 +148,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   window.CUIHUI_IPS = {
-    version: '48.0', expressions: ORDER.slice(),
+    version: '47.0', expressions: ORDER.slice(),
     instances: instances,
     wave: wave,
     poke: poke,
