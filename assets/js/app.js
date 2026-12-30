@@ -1,5 +1,5 @@
 /* =====================================================================
-   翠微有信 · 可收集的城院文化手账（v32 · 刮卡80%显全图 · 金辉rare1 · IP关节示例拟合）
+   翠微有信 · 可收集的城院文化手账（v44 · 手机直立文字编辑层 · 明信片DIY · 会话进度）
    五章：封面 / 校园风景拼贴 / 四时窗景 / 文化建设 / 贴纸明信片 DIY
    核心闭环：互动 → 获得收集物弹窗 → 三类背包 → 明信片自由拼贴 → 保存 PNG
    ===================================================================== */
@@ -215,6 +215,8 @@
     setTimeout(function () { el.classList.remove('is-wrong'); }, 420);
   }
   function fitStage() {
+    // v44：手机专用文字编辑器打开期间锁定画板变换，系统键盘引起的可视高度变化只作用于编辑层，不挤压/缩放/旋转后面的网页。
+    if (document.body.classList.contains('pc-mobile-editing')) return;
     var vw = window.innerWidth, vh = window.innerHeight;
     // v24 手机竖屏：用 CSS 将整块 16:9 画板顺时针旋转90°，在竖屏视口里模拟横屏（无需开系统旋转）
     var portraitBoard = vw <= 620 && vh > vw * 1.05;
@@ -1678,6 +1680,71 @@
     persistPcSchemes(); renderPcSchemes(); toast('已删除该拼贴方案，空位可保存新搭配'); return true;
   }
   function pcEditingText() { var sel = state.postcard.selected ? findPcItem(state.postcard.selected) : null; return sel && sel.kind === 'text' ? sel : null; }
+  // v44：手机专用文字编辑层。系统键盘方向由手机系统决定，网页不能可靠强制横屏；
+  // 手机点文本框时改用固定在可视视口内的竖屏友好编辑层，及时跟随 visualViewport，键盘不再作用于旋转画板/缩放整页。
+  var pcMobileText = { el: null, open: false, uid: null, original: '', baseH: 0, savedX: 0, savedY: 0, savedVp: 0 };
+  function pcMobileTextWanted() {
+    return document.body.classList.contains('is-portrait-board') || document.body.classList.contains('is-mobile-landscape') || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 960);
+  }
+  function syncPcMobileTextViewport() {
+    if (!pcMobileText.open || !pcMobileText.el) return;
+    var vv = window.visualViewport, w = vv ? vv.width : window.innerWidth, h = vv ? vv.height : window.innerHeight;
+    var l = vv ? vv.offsetLeft : 0, t = vv ? vv.offsetTop : 0, el = pcMobileText.el;
+    el.style.left = Math.max(0, l) + 'px'; el.style.top = Math.max(0, t) + 'px'; el.style.width = Math.max(1, w) + 'px'; el.style.height = Math.max(1, h) + 'px';
+    el.classList.toggle('is-keyboard', h < pcMobileText.baseH - 90);
+    el.classList.toggle('is-compact', h < 340);
+  }
+  function makePcMobileTextEditor() {
+    if (pcMobileText.el) return pcMobileText.el;
+    var el = document.createElement('div'); el.id = 'pcMobileTextLayer'; el.className = 'pc-mobile-edit-layer'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'pcMobileTextTitle');
+    el.innerHTML = '<div class="pc-mobile-edit-card"><header class="pc-mobile-edit-head"><div><small>PHONE TEXT EDIT · 手机文字编辑</small><h3 id="pcMobileTextTitle">编辑文字纸条</h3></div><button class="pc-mobile-edit-x" id="pcMobileTextClose" type="button" aria-label="取消编辑">×</button></header><textarea id="pcMobileTextInput" rows="3" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="在这里输入文字…" aria-label="编辑选中的文字纸条"></textarea><footer class="pc-mobile-edit-foot"><span id="pcMobileTextCount" aria-live="polite">0 字</span><div class="pc-mobile-edit-actions"><button type="button" id="pcMobileTextCancel">取消</button><button type="button" id="pcMobileTextDone">完成</button></div></footer></div>';
+    document.body.appendChild(el);
+    var input = el.querySelector('#pcMobileTextInput'), count = el.querySelector('#pcMobileTextCount');
+    input.addEventListener('input', function () {
+      var it = pcMobileText.uid ? findPcItem(pcMobileText.uid) : null; if (!it) return;
+      it.text = input.value; if (pcSvg) pcSvg.innerHTML = buildPostcardMarkup();
+      var orig = $('#pcTextInput'); if (orig) orig.value = input.value;
+      count.textContent = String(input.value.length) + ' 字';
+      var nm = $('#pcSelName'); if (nm) nm.textContent = '已选：' + pcName(it) + ' · 正在手机文字编辑层修改';
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closePcMobileTextEditor(false); }
+      else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); closePcMobileTextEditor(true); }
+    });
+    el.querySelector('#pcMobileTextDone').addEventListener('click', function () { closePcMobileTextEditor(true); });
+    el.querySelector('#pcMobileTextCancel').addEventListener('click', function () { closePcMobileTextEditor(false); });
+    el.querySelector('#pcMobileTextClose').addEventListener('click', function () { closePcMobileTextEditor(false); });
+    el.addEventListener('pointerdown', function (e) { if (e.target === el) closePcMobileTextEditor(false); });
+    pcMobileText.el = el; return el;
+  }
+  function openPcMobileTextEditor() {
+    var it = pcEditingText(), orig = $('#pcTextInput'); if (!it || !orig) return;
+    if (!pcMobileText.el) makePcMobileTextEditor();
+    if (pcMobileText.open) return;
+    var layer = pcMobileText.el, input = layer.querySelector('#pcMobileTextInput'), vp = $('#viewport');
+    pcMobileText.open = true; pcMobileText.uid = it.uid; pcMobileText.original = it.text == null ? '' : String(it.text);
+    pcMobileText.savedX = window.scrollX || 0; pcMobileText.savedY = window.scrollY || 0; pcMobileText.savedVp = vp ? vp.scrollTop : 0;
+    pcMobileText.baseH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    document.body.classList.add('pc-mobile-editing');
+    input.value = pcMobileText.original; layer.querySelector('#pcMobileTextCount').textContent = String(input.value.length) + ' 字';
+    layer.classList.remove('is-keyboard'); layer.hidden = false;
+    syncPcMobileTextViewport();
+    try { input.focus({ preventScroll: true }); input.setSelectionRange(input.value.length, input.value.length); } catch (e) { try { input.focus(); } catch (e2) {} }
+    syncPcMobileTextViewport();
+  }
+  function closePcMobileTextEditor(commit) {
+    if (!pcMobileText.open) return;
+    var layer = pcMobileText.el, input = layer ? layer.querySelector('#pcMobileTextInput') : null;
+    var it = pcMobileText.uid ? findPcItem(pcMobileText.uid) : null, sx = pcMobileText.savedX, sy = pcMobileText.savedY, svp = pcMobileText.savedVp;
+    if (!commit && it) it.text = pcMobileText.original;
+    if (input) { try { input.blur(); } catch (e) {} }
+    if (layer) { layer.hidden = true; layer.classList.remove('is-keyboard'); }
+    document.body.classList.remove('pc-mobile-editing'); pcMobileText.open = false; pcMobileText.uid = null;
+    try { renderPostcard(); } catch (e) {}
+    // 键盘收起有系统动画；多次恢复滚动位置/重新 fitStage，最终视觉视口恢复时也仍会由 resize 监听刷新。
+    var settle = function () { try { window.scrollTo(sx, sy); var vp = $('#viewport'); if (vp) vp.scrollTop = svp; } catch (e) {} fitStage(); };
+    setTimeout(settle, 0); setTimeout(settle, 140); setTimeout(settle, 380); setTimeout(settle, 700);
+  }
   function syncPcTextEditor() {
     var input = $('#pcTextInput'); if (!input) return;
     var it = pcEditingText();
@@ -1845,11 +1912,27 @@
       });
     }
     var txt = $('#pcTextInput');
+    if (txt) {
+      // 手机不直接在旋转/缩放的横版画板内编辑：拦截触屏 pointerdown 后打开直立的手机文字编辑层。
+      txt.addEventListener('pointerdown', function (e) {
+        if (!pcMobileTextWanted()) return;
+        e.preventDefault(); openPcMobileTextEditor();
+      }, { passive: false });
+      txt.addEventListener('focus', function () {
+        if (!pcMobileTextWanted() || pcMobileText.open) return;
+        txt.blur(); openPcMobileTextEditor();
+      });
+    }
     if (txt) txt.addEventListener('input', function () {
       var it = pcEditingText(); if (!it) return;
       it.text = txt.value; pcSvg.innerHTML = buildPostcardMarkup();
       var nm = $('#pcSelName'); if (nm) nm.textContent = '已选：' + pcName(it) + '（拖动文字纸条 · 角柄缩放 · 圆柄旋转）';
     });
+    window.addEventListener('resize', syncPcMobileTextViewport);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncPcMobileTextViewport);
+      window.visualViewport.addEventListener('scroll', syncPcMobileTextViewport);
+    }
     var colorRange = $('#pcTextColor');
     if (colorRange) colorRange.addEventListener('input', function () {
       var it = pcEditingText(); if (!it) return;

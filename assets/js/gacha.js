@@ -1,8 +1,8 @@
 /* =====================================================================
-   翠微有信 v37 · 翠微卡包 · 随机翠微君卡面 / 纯物品展示与NEW标签 / 卡池与概率
+   翠微有信 v44 · 翠微卡包 · 随机翠微君卡面 / 纯物品展示与NEW标签 / 卡池与概率
    - 玩法获得的收藏 → 1件=2枚翠微币；点中央卡包→一袋/五袋叠卡选择
    - v35起0/4显示蓝光但开局每袋10%直接紫；仍有1/4=10%直接紫；2/4=20%升紫；3/4=10%金/1%彩；只升不降
-   - 逐袋保底5紫/10金/50彩，托底只抬不降；彩光同款连续出3次→下次彩光必出未获取款
+   - 逐袋保底5紫/10金/50彩，托底只抬不降；彩光稀有物品重复一次→下一次彩光必出未获取款
    - 7道光束向左散开，等级越高越长越强、脉动和摆荡越剧烈；每档各有独立音色
    - 彩光专属弹窗只展示本批新拥有的彩光；已拥有的重复彩光只进普通结果
    ===================================================================== */
@@ -23,7 +23,7 @@
     history: [],
     stats: { blue: 0, purple: 0, gold: 0, rainbow: 0, total: 0 },
     pity: { purple: 0, gold: 0, rainbow: 0 },
-    rainbowStreak: { lastId: null, count: 0, pending: false }
+    rainbowStreak: { lastId: null, count: 0, pending: false, ruleVersion: 44 }
   };
   var ORDER = ['blue', 'purple', 'gold'];
   var QUALITY = {
@@ -149,8 +149,8 @@
     for (var i = 0; i < RARE_WEIGHTS.length; i++) { var w = RARE_WEIGHTS[i][1]; if (x < w) return RARE_WEIGHTS[i][0]; x -= w; }
     return RARE_WEIGHTS[RARE_WEIGHTS.length - 1][0];
   }
-  // v32 彩光保新：同一彩色物品连续出现3次后，下一件彩光只从未获取的彩光物品里按原权重相对比例选。
-  // 统计的是彩光结果序列（非彩光结果不会打断连续）；同批多件彩光用seen排除本批已产出的物品。
+  // v44 稀有保新保底：任意一次彩光抽到已拥有的重复款（重复一次即可）→下一次彩光只从未拥有的彩光物品里按原权重相对比例选。
+  // state.rare=开局前已拥有，ctx.seen=本批此前已产出的彩光；两者都算重复。非彩光不消耗也不清除pending；同批多枚彩光同样适用。
   function rareIdsWeighted(ids, r) {
     var total = 0; ids.forEach(function (id) { var w = RARE_WEIGHTS.filter(function (x) { return x[0] === id; })[0]; total += w ? w[1] : 0; });
     if (!ids.length || total <= 0) return ids[0] || null;
@@ -159,18 +159,22 @@
     return ids[ids.length - 1];
   }
   function drawRainbowId(cat, ctx) {
-    var s = state.rainbowStreak; if (!s || !s.lastId) s = state.rainbowStreak = { lastId: null, count: 0, pending: false };
+    var s = state.rainbowStreak;
+    // 旧版v32/v43的“同款连续3次”存档不沿用：新规则从v44状态开始统计，之后F5按ruleVersion保留待兑现保底。
+    if (!s || s.ruleVersion !== 44) s = state.rainbowStreak = { lastId: null, count: 0, pending: false, ruleVersion: 44 };
     ctx = ctx || (ctx = { seen: {} });
     var r = nowRandom(), id;
-    var unowned = RARE_WEIGHTS.map(function (x) { return x[0]; }).filter(function (id) { return !state.rare[id] && !ctx.seen[id]; });
+    function alreadyOwned(id) { return !!state.rare[id] || !!ctx.seen[id]; }
+    var unowned = RARE_WEIGHTS.map(function (x) { return x[0]; }).filter(function (id) { return !alreadyOwned(id); });
     if (s.pending && unowned.length) {
-      id = rareIdsWeighted(unowned, r); s.pending = false; // 保新已兑现，之后按新选中的彩款重新统计连续
+      id = rareIdsWeighted(unowned, r); // 兑现保底：只从尚未拥有的彩光品种里按原权重相对比例抽取
     } else {
-      if (s.pending) s.pending = false; // 图鉴全齐时无未获取彩光可选，保新自然耗尽并回到原权重池
+      // 常规按原权重抽取；若图鉴已全齐没有未拥有款，保底待命不清除，仍正常出彩光。
       id = rareIdForRandom(r);
     }
-    if (s.lastId === id) s.count++; else { s.lastId = id; s.count = 1; }
-    if (s.count >= 3) s.pending = true;
+    if (alreadyOwned(id)) { s.pending = true; s.count = (s.count || 0) + 1; }
+    else { s.pending = false; s.count = 0; }
+    s.lastId = id;
     ctx.seen[id] = true;
     return id;
   }
@@ -331,7 +335,7 @@
             '<div class="gacha-hero-pack" data-gacha-pack tabindex="0" role="button" aria-label="点击打开一袋或五袋的选择，按住可拖拽卡包">' + packMarkup('heroPack') + '</div>' +
             '<span class="hero-click-hint"><i></i>点击卡包 · 选一袋或五袋</span>' +
           '</div>' +
-          '<p class="home-tip home-tip-v27"><i></i>每抽5袋必出紫色品质 · 每10袋必出金色品质 · 最高彩光50袋保底 · 彩光同款连续3次后下次必新款</p>' +
+          '<p class="home-tip home-tip-v27"><i></i>每抽5袋必出紫色品质 · 每10袋必出金色品质 · 最高彩光50袋保底 · 彩光稀有物品重复一次后，下次彩光必出新款</p>' +
         '</div>' +
         poolHTML() +
       '</div>' +
