@@ -43,14 +43,15 @@
   }
   // ---------- 顶层窗口：唯一 Audio ----------
   var audio = new Audio('assets/audio/abao-lease.mp3');
-  audio.loop = true; audio.preload = 'auto'; audio.volume = 0;
+  // v48 性能：封面不预下载4MB音频；用户点“拆信”时prepare()提前起流，选定目的地begin()再准时播放。
+  audio.loop = true; audio.preload = 'none'; audio.volume = 0;
   try { audio.playsInline = true; audio.setAttribute('playsinline', ''); } catch (e) {}
   // v23：首页（cover）不播放音乐，选择进入手账/地图后由 begin() 从 0 开始；
   // 直接进入手账内页或地图则视为已进入，按会话进度续播。
   var onHome = /\/story\.html$/i.test(location.pathname) && (!location.hash || location.hash === '#cover');
   var ACTIVE = !onHome;
   // v37：BGM调至原始基准音量0.20 × 1.2 = 0.24（v33曾为0.13）
-  var ON = true, TARGET = .24, listeners = [], fadeTimer = null, starting = null;
+  var ON = true, TARGET = .24, listeners = [], fadeTimer = null, starting = null, prepared = false;
   try { ON = sessionStorage.getItem(KEY) !== '0'; } catch (e) {}
   function ownFrames() {
     var all = document.querySelectorAll('iframe'), out = [];
@@ -70,6 +71,11 @@
       try { audio.volume = Math.max(0, Math.min(1, val)); } catch (e) {}
       if (k >= 1) { clearInterval(fadeTimer); fadeTimer = null; }
     }, 45);
+  }
+  function prepare() {
+    if (prepared) return;
+    prepared = true;
+    try { audio.preload = 'auto'; audio.load(); } catch (e) {}
   }
   function start() {
     if (!ON || !ACTIVE || !audio.paused) return;
@@ -127,6 +133,7 @@
   // 首页完成「地图 / 手账」选择时调用：从曲目 0 秒起播（默认开启，手动关闭则尊重用户选择）
   function begin() {
     ACTIVE = true;
+    prepare();
     if (btn) btn.disabled = false;
     if (!ON) { sync(); return; }
     try { if (fadeTimer) clearInterval(fadeTimer); fadeTimer = null; if (!audio.paused) audio.pause(); audio.currentTime = 0; audio.volume = 0; } catch (e) {}
@@ -135,8 +142,8 @@
   window.CUIHUI_BGM = {
     toggle: toggle, isOn: function () { return ON; }, waiting: function () { return ON && audio.paused; },
     begin: begin, active: function () { return ACTIVE; }, targetVolume: function () { return TARGET; },
-    subscribe: function (fn) { if (typeof fn === 'function') listeners.push(fn); }, audio: audio
+    prepare: prepare, subscribe: function (fn) { if (typeof fn === 'function') listeners.push(fn); }, audio: audio
   };
   sync();
-  if (ON && ACTIVE) start();
+  if (ON && ACTIVE) { prepare(); start(); }
 })();
