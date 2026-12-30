@@ -62,9 +62,11 @@
   });
   // v28：用户新提供的四款金品质贴纸（只从金色品质抽出，不再使用旧贴纸换色金款）
   var GOLD_DIMS = { 'gilt-fan': [371, 888], 'gilt-hat': [444, 934], 'gilt-scholar': [378, 920], 'gilt-general': [403, 967] };
+  // v48：金辉贴纸改用已存在的同名外置WebP（与旧内嵌字节一致），避免首屏重复加载base64。
+  var GOLD_FILE = { 'gilt-fan': 'gold-sticker-1.webp', 'gilt-hat': 'gold-sticker-2.webp', 'gilt-scholar': 'gold-sticker-3.webp', 'gilt-general': 'gold-sticker-4.webp' };
   (window.GACHA_GOLD_STICKERS || []).forEach(function (o) {
     var d = GOLD_DIMS[o.id] || [400, 930], goldArt = window.GACHA_STYLE_DATA && window.GACHA_STYLE_DATA.gold && window.GACHA_STYLE_DATA.gold[o.id];
-    STICKERS.push({ id: o.id, name: o.name, w: d[0], h: d[1], img: goldArt || 'assets/img/gacha/gold-sticker-1.webp', goldOnly: true });
+    STICKERS.push({ id: o.id, name: o.name, w: d[0], h: d[1], img: goldArt || ('assets/img/gacha/' + (GOLD_FILE[o.id] || 'gold-sticker-1.webp')), goldOnly: true });
   });
   var STICKER_BY_ID = {};
   STICKERS.forEach(function (s) { STICKER_BY_ID[s.id] = s; });
@@ -389,6 +391,8 @@
   }
   function openCover() {
     if (state.coverOpening || state.destOpen || state.busy) return;
+    // v48：用户已明确交互才提前缓冲封面背景音乐，利用拆信动画时间；未交互前不下载。
+    if (window.CUIHUI_BGM && window.CUIHUI_BGM.prepare) window.CUIHUI_BGM.prepare();
     var env = $('#coverEnv'), btn = $('#startBookBtn'); if (!env || !btn) return;
     state.coverOpening = true; state.coverStamped = true;
     sound('envelope');
@@ -1071,7 +1075,7 @@
     var nm = $('#cultureNowName'); if (nm) nm.textContent = it.name;
     var ns = $('#cultureNowShort'); if (ns) ns.textContent = it.short;
     var nr = $('#cultureNowReward'); if (nr) nr.textContent = '解锁奖励 · ' + ids.length + '枚文化贴纸';
-    var nk = $('#cultureNowStickers'); if (nk) nk.innerHTML = ids.map(function (sid) { var s = STICKER_BY_ID[sid]; return s ? '<span class="culture-now-sticker" title="' + s.name + '"><img src="' + s.img + '" alt="' + s.name + '"></span>' : ''; }).join('');
+    var nk = $('#cultureNowStickers'); if (nk) nk.innerHTML = ids.map(function (sid) { var s = STICKER_BY_ID[sid]; return s ? '<span class="culture-now-sticker" title="' + s.name + '"><img src="' + s.img + '" alt="' + s.name + '" loading="lazy" decoding="async"></span>' : ''; }).join('');
     var doneN = Object.keys(state.culture.done).length;
     var c = $('#cultureCount'); if (c) c.textContent = doneN;
     var dots = $('#cultureDots'); if (dots) dots.innerHTML = F.CULTURE.map(function (x) { return '<span class="chip-dot' + (state.culture.done[x.id] ? ' is-on' : '') + '"></span>'; }).join('');
@@ -1416,22 +1420,33 @@
   }
 
   // ---------- 04 贴纸明信片 DIY ----------
-  var stickerDataCache = {}, stickerDataPromise = null;
-  // culture-assets.js 把十枚贴纸以内嵌 dataURL 方式同步暴露，双击 file:// 打开也能直接导出 PNG
-  if (window.CULTURE_ASSET_DATA) Object.keys(window.CULTURE_ASSET_DATA).forEach(function (id) { stickerDataCache[id] = window.CULTURE_ASSET_DATA[id]; });
-  // v28：四款新金品质贴纸同样是内嵌透明dataURL，file://导出可直接带出
-  STICKERS.filter(function (s) { return s.goldOnly; }).forEach(function (s) { stickerDataCache[s.id] = s.img; });
-  function fileToDataURL(blob) { return new Promise(function (resolve) { var fr = new FileReader(); fr.onload = function () { resolve(fr.result); }; fr.readAsDataURL(blob); }); }
+  // v48：不再首屏载入约7MB的贴纸/火漆/地图奖励内嵌副本。界面直接使用同名WebP；
+  // 只有点击“保存明信片PNG”时才按当前明信片实际用到的款式抓取并转成dataURL（保证SVG栅格化不丢图）。
+  var stickerDataCache = {}, exportAssetCache = {};
+  function fileToDataURL(blob) { return new Promise(function (resolve, reject) { var fr = new FileReader(); fr.onload = function () { resolve(fr.result); }; fr.onerror = reject; fr.readAsDataURL(blob); }); }
+  function fetchAsDataURL(src) { return fetch(src).then(function (r) { if (!r.ok) throw new Error('fetch ' + src); return r.blob(); }).then(fileToDataURL); }
+  function inlineExportAsset(src) {
+    if (!src || src.indexOf('data:') === 0) return Promise.resolve(src);
+    if (exportAssetCache[src]) return Promise.resolve(exportAssetCache[src]);
+    return fetchAsDataURL(src).then(function (d) { exportAssetCache[src] = d; return d; }).catch(function () { return src; });
+  }
   function preloadStickerAssets() {
-    if (stickerDataPromise) return stickerDataPromise;
-    stickerDataPromise = Promise.all(STICKERS.map(function (s) {
-      if (stickerDataCache[s.id]) return null;
-      return fetch(s.img).then(function (r) { if (!r.ok) throw new Error('fetch ' + s.id); return r.blob(); }).then(fileToDataURL).then(function (d) { stickerDataCache[s.id] = d; }).catch(function () { stickerDataCache[s.id] = s.img; });
-    })); return stickerDataPromise;
+    var jobs = [];
+    state.postcard.items.forEach(function (it) {
+      if (it.kind !== 'sticker') return;
+      var style = it.style || chosenStyle(it.kind, it.assetId);
+      if (style === 'purple' && GACHA_STYLE_DATA.purple && GACHA_STYLE_DATA.purple[it.assetId]) return;
+      var s = STICKER_BY_ID[it.assetId]; if (!s || !s.img || s.img.indexOf('data:') === 0) return;
+      var key = style + '|' + it.assetId; if (stickerDataCache[key]) return;
+      jobs.push(fetchAsDataURL(s.img).then(function (d) { stickerDataCache[key] = d; }).catch(function () { stickerDataCache[key] = s.img; }));
+    });
+    return Promise.all(jobs);
   }
   function stickerHref(id, style) {
+    style = style || 'blue';
     if (style === 'purple' || style === 'gold') { var styled = GACHA_STYLE_DATA[style] && GACHA_STYLE_DATA[style][id]; if (styled) return styled; }
-    var s = STICKER_BY_ID[id]; return stickerDataCache[id] || (s ? s.img : '');
+    var s = STICKER_BY_ID[id]; if (!s) return '';
+    return stickerDataCache[style + '|' + id] || s.img;
   }
   // v16：三种默认文本纸条。加入明信片后可拖动 / 自由缩放 / 旋转，并在文本编辑框实时修改。
   var TEXT_PRESETS = [
@@ -1995,7 +2010,13 @@
     sound('camera');
     btn.disabled = true; var old = btn.innerHTML; btn.innerHTML = '<span>正在生成你的明信片…</span><i aria-hidden="true">…</i>';
     try {
-      await preloadStickerAssets(); if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+      await preloadStickerAssets();
+      // v48：只把这张明信片实际使用的底图与稀有火漆印转为dataURL；普通UI仍用体积更小、可缓存的WebP。
+      var boardForExport = postcardBoard();
+      if (boardForExport && boardForExport.img && boardForExport.img.indexOf('data:') !== 0) { var inlineBoard = await inlineExportAsset(boardForExport.img); if (inlineBoard && inlineBoard.indexOf('data:') === 0) boardForExport.img = inlineBoard; }
+      var fixedForExport = pcOwnedSealId(), rareForExport = fixedForExport ? rareSealById(fixedForExport) : null;
+      if (rareForExport && rareForExport.img && rareForExport.img.indexOf('data:') !== 0) { var inlineRare = await inlineExportAsset(rareForExport.img); if (inlineRare && inlineRare.indexOf('data:') === 0) rareForExport.img = inlineRare; }
+      if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
       renderPostcard(); pcDrag = null;
     var clone = pcSvg.cloneNode(true); clone.removeAttribute('id');
     clone.querySelectorAll('.pc-transform,.pc-selection-frame,.pc-handle,.pc-seal-slot-empty').forEach(function (el) { el.remove(); });
@@ -2110,7 +2131,7 @@
 
     initSceneryControls(); renderScenery(); initSceneryFreeDrag(); initWindowCutControls(); renderWindows(); renderCulture(); initPostcard();
     if (EMBED) renderPostcard(); else renderPostcard();
-    preloadStickerAssets().then(function () { if (state.page === 'postcard') renderPostcard(); });
+    // v48：不在这里预抓全部贴纸；保存明信片时再按当前使用的款式异步内联，首屏/普通浏览只加载自然可见的外置图。
 
     $('#seasonOpts').addEventListener('click', function (e) { var b = e.target.closest('[data-env]'); if (b) setSceneryEnv(b.dataset.env, b.dataset.val); });
     $('#timeOpts').addEventListener('click', function (e) { var b = e.target.closest('[data-env]'); if (b) setSceneryEnv(b.dataset.env, b.dataset.val); });

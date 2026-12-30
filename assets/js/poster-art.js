@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var base = 'assets/img/culture/posters/';
-  function art(id, alt) { return '<img class="culture-poster-img" src="' + base + id + '.webp" alt="' + alt + '" width="1080" height="1440" draggable="false" decoding="async">'; }
+  function art(id, alt) { return '<img class="culture-poster-img" src="' + base + id + '.webp" alt="' + alt + '" width="1080" height="1440" draggable="false" decoding="async" loading="lazy">'; }
   var P = {
     heritage: {
       no: '01', name: '非遗联合体', en: 'INTANGIBLE HERITAGE ALLIANCE',
