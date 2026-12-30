@@ -243,6 +243,8 @@
     currentScale = s;
     // v43：手机横屏的画板可视高度是 100vh（不是整块 810px 逻辑画板）；给引导卡片提供在可见区域居中的位移。
     if (mobileLandscape) artboard.style.setProperty('--tour-shift', ((vh / s - BOX_H) / 2).toFixed(2) + 'px'); else artboard.style.removeProperty('--tour-shift');
+    // v46：手机横屏时可见高度是100vh，而画板逻辑高810px；首页右下角声明图标距底需加上被视口裁去的下部高度，保证初始可见。
+    if (mobileLandscape) artboard.style.setProperty('--cover-notice-bottom', (Math.max(0, BOX_H - Math.min(BOX_H, vh / s)) + 18 / s).toFixed(2) + 'px'); else artboard.style.removeProperty('--cover-notice-bottom');
     artboard.style.transform = 'translate(' + ox.toFixed(2) + 'px,' + oy.toFixed(2) + 'px) ' + (rotated ? 'rotate(90deg) ' : '') + 'scale(' + s.toFixed(4) + ')';
   }
   // 屏幕(clientX/Y) → 画板内部逻辑坐标(1440×810)。竖屏画板顺时针旋转90°，因此两轴互换并取反一轴。

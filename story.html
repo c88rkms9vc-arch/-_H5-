@@ -11,17 +11,18 @@
 <meta name="description" content="《翠微有信》可收集的城院文化手账：拼贴校园风景收集背景板，点亮四时窗景收集火漆印，完成文化建设收集贴纸，最后在贴纸明信片上自由拼贴并保存自己的作品。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/css/style.css?v=45.0">
-<link rel="stylesheet" href="assets/css/gacha.css?v=45.0">
-<link rel="stylesheet" href="assets/css/route-fx.css?v=45.0">
-<link rel="stylesheet" href="assets/css/music.css?v=45.0">
-<link rel="stylesheet" href="assets/css/v33-extras.css?v=45.0">
-<link rel="stylesheet" href="assets/css/v36.css?v=45.0">
-<link rel="stylesheet" href="assets/css/v37.css?v=45.0">
-<link rel="stylesheet" href="assets/css/v38.css?v=45.0">
-<link rel="stylesheet" href="assets/css/v42.css?v=45.0">
-<link rel="stylesheet" href="assets/css/v43.css?v=45.0">
-<link rel="stylesheet" href="assets/css/v44.css?v=45.0">
+<link rel="stylesheet" href="assets/css/style.css?v=46.0">
+<link rel="stylesheet" href="assets/css/gacha.css?v=46.0">
+<link rel="stylesheet" href="assets/css/route-fx.css?v=46.0">
+<link rel="stylesheet" href="assets/css/music.css?v=46.0">
+<link rel="stylesheet" href="assets/css/v33-extras.css?v=46.0">
+<link rel="stylesheet" href="assets/css/v36.css?v=46.0">
+<link rel="stylesheet" href="assets/css/v37.css?v=46.0">
+<link rel="stylesheet" href="assets/css/v38.css?v=46.0">
+<link rel="stylesheet" href="assets/css/v42.css?v=46.0">
+<link rel="stylesheet" href="assets/css/v43.css?v=46.0">
+<link rel="stylesheet" href="assets/css/v44.css?v=46.0">
+<link rel="stylesheet" href="assets/css/v46.css?v=46.0">
 </head>
 <body class="story-doc">
 <div class="viewport" id="viewport">
@@ -74,6 +75,11 @@
               <span class="cover-post-stamp" aria-hidden="true">苏州<br>吴中</span>
             </div>
           </div>
+          <!-- v46 · 首页右下角网站内容声明入口 -->
+          <button class="content-notice-btn" id="contentNoticeBtn" type="button" aria-haspopup="dialog" aria-controls="contentNoticeLayer" aria-label="查看网站内容声明" title="网站内容声明">
+            <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="21.4" fill="#FFF9E7"/><circle cx="24" cy="24" r="18.4" fill="none" stroke="#102B36" stroke-width="1.7" stroke-dasharray="2.1 3"/><circle cx="24" cy="24" r="14.2" fill="#B24A3B"/><path d="M24 21.7V32" stroke="#FFF8E6" stroke-width="3.7" stroke-linecap="round"/><circle cx="24" cy="15.9" r="2.5" fill="#FFF8E6"/></svg>
+            <span class="content-notice-tip" aria-hidden="true">内容声明</span>
+          </button>
         </section>
 
         <!-- ============ 01 校园风景 · 拼贴实验室 ============ -->
@@ -297,6 +303,40 @@
         </section>
       </div>
 
+      <!-- v46 · 网站内容声明弹窗（独立于刮刮乐，可由首页右下角图标打开） -->
+      <div class="content-notice-layer" id="contentNoticeLayer" hidden>
+        <section class="content-notice-card" id="contentNoticeCard" role="dialog" aria-modal="true" aria-labelledby="contentNoticeTitle" aria-describedby="contentNoticeLead" tabindex="-1">
+          <button class="content-notice-close" id="contentNoticeClose" type="button" aria-label="关闭内容声明">×</button>
+          <header class="content-notice-head">
+            <p class="content-notice-kicker"><span>ABOUT THIS HANDBOOK</span><i aria-hidden="true"></i>关于这本手账</p>
+            <h2 id="contentNoticeTitle">网站内容声明</h2>
+            <p class="content-notice-lead" id="contentNoticeLead">把来源说清楚，再请你安心翻开这封来自翠微湖的信。</p>
+          </header>
+          <div class="content-notice-grid">
+            <article class="content-notice-item is-original">
+              <span class="content-notice-mark" aria-hidden="true">创</span>
+              <div><h3>原创校园文化手账</h3><p>本网页的界面设计、交互程序、文案与手账玩法均为作者自创，仅供校园文化交流与学习展示。</p></div>
+            </article>
+            <article class="content-notice-item is-music">
+              <span class="content-notice-mark" aria-hidden="true">乐</span>
+              <div><h3>背景音乐</h3><p>音乐选自阿保剛的《LEASE》。音频素材由项目作者提供，仅作非商业校园文化手账的氛围配乐；原曲及录音的相关权利归原作者及权利人所有。</p></div>
+            </article>
+            <article class="content-notice-item is-assets">
+              <span class="content-notice-mark" aria-hidden="true">图</span>
+              <div><h3>图文素材</h3><p>文化建设海报等插画与设计作品由作者及项目成员创作或提供；部分校园实景、地标与参考素材来源于公开资料，或由项目成员提供。权利归各自创作者及原权利人所有。</p></div>
+            </article>
+            <article class="content-notice-item is-unofficial">
+              <span class="content-notice-mark" aria-hidden="true">非</span>
+              <div><h3>非官方网站</h3><p>本网页是作者自创的校园文化手账作品，<strong>并非苏州城市学院官方网站</strong>，也不代表学校的官方发布、立场或承诺。页面中校名、院系及地标仅用于文化介绍与指称。</p></div>
+            </article>
+          </div>
+          <footer class="content-notice-foot">
+            <p><span>字体</span>Noto Sans SC / Noto Serif SC · SIL Open Font License 1.1<br><span>致谢</span>感谢每一位翻阅、参与创作与提出建议的朋友。如相关权利人认为内容使用不当，请联系作者处理。</p>
+            <button class="content-notice-ok" id="contentNoticeOk" type="button">我知道了</button>
+          </footer>
+        </section>
+      </div>
+
       <!-- v20 · 文化海报刮刮乐弹窗 -->
       <div class="scratch-layer" id="scratchLayer" hidden>
         <div class="scratch-modal" role="dialog" aria-modal="true" aria-labelledby="scratchTitle">
@@ -386,20 +426,21 @@
   </div>
 </div>
 
-<script src="assets/js/session-only.js?v=45.0"></script>
-<script src="assets/js/bgm.js?v=45.0"></script>
-<script src="assets/js/sfx.js?v=45.0"></script>
-<script src="assets/js/route-fx.js?v=45.0"></script>
-<script src="assets/js/flat.js?v=45.0"></script>
- <script src="assets/js/gacha-assets.js?v=45.0"></script>
+<script src="assets/js/session-only.js?v=46.0"></script>
+<script src="assets/js/bgm.js?v=46.0"></script>
+<script src="assets/js/sfx.js?v=46.0"></script>
+<script src="assets/js/route-fx.js?v=46.0"></script>
+<script src="assets/js/flat.js?v=46.0"></script>
+ <script src="assets/js/gacha-assets.js?v=46.0"></script>
  <!-- v29 · 明信片固定网站标识（内嵌用户二维码原PNG与网站名称/标语） -->
- <script src="assets/js/brand-assets.js?v=45.0"></script>
-<script src="assets/js/gacha.js?v=45.0"></script>
-<script src="assets/js/culture-assets.js?v=45.0"></script>
-<script src="assets/js/scenery-art.js?v=45.0"></script>
-<script src="assets/js/poster-art.js?v=45.0"></script>
-<script src="assets/js/map-rewards-assets.js?v=45.0"></script>
-<script src="assets/js/seal-frame-assets.js?v=45.0"></script>
-<script src="assets/js/app.js?v=45.0"></script>
+ <script src="assets/js/brand-assets.js?v=46.0"></script>
+<script src="assets/js/gacha.js?v=46.0"></script>
+<script src="assets/js/culture-assets.js?v=46.0"></script>
+<script src="assets/js/scenery-art.js?v=46.0"></script>
+<script src="assets/js/poster-art.js?v=46.0"></script>
+<script src="assets/js/map-rewards-assets.js?v=46.0"></script>
+<script src="assets/js/seal-frame-assets.js?v=46.0"></script>
+<script src="assets/js/app.js?v=46.0"></script>
+<script src="assets/js/content-notice.js?v=46.0"></script>
 </body>
 </html>
