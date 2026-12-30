@@ -1,0 +1,27 @@
+/* ===== v47 · 内容声明图标规律性提示抖动 + 致谢纯文本邮箱适配 ===== */
+/* 仅在SVG印章本体上抖动，不影响按钮命中区域、提示气泡文字或整页布局。
+   4.8秒一个周期：每轮起始约1.15秒为短促左右摆动，其余时间静止回正，形成可预期的规律提醒。
+   3.3秒初始延迟让首次摆动发生在封面入场动画结束后，之后每隔4.8秒循环。 */
+.content-notice-btn>svg{
+  transform-origin:50% 50%;
+  animation:contentNoticeAttention 4.8s cubic-bezier(.36,.07,.19,.97) 3.3s infinite;
+}
+@keyframes contentNoticeAttention{
+  0%{transform:rotate(0deg) scale(1);}
+  4%{transform:rotate(-10deg) scale(1.055);}
+  8%{transform:rotate(9deg) scale(1.045);}
+  12%{transform:rotate(-7deg) scale(1.035);}
+  16%{transform:rotate(5deg) scale(1.025);}
+  20%{transform:rotate(-3deg) scale(1.015);}
+  24%,100%{transform:rotate(0deg) scale(1);}
+}
+/* 桌面悬停/键盘聚焦时停止提醒摆动，露出原有悬停样式与提示气泡；触屏继续提醒。 */
+@media (hover:hover){
+  .content-notice-btn:hover>svg{animation:none;}
+  .content-notice-btn:hover{transition:opacity .28s ease,transform .2s ease;transform:translateY(-1px);}
+}
+.content-notice-btn:focus-visible>svg{animation:none;}
+/* 尊重系统“减少动态效果”：完全不抖动，保留静态图标。 */
+@media (prefers-reduced-motion:reduce){
+  .content-notice-btn>svg{animation:none!important;}
+}
