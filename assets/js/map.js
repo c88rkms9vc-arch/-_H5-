@@ -249,7 +249,7 @@
   var SHIHU = [
     { id: 'golden-bridge', no: '01', name: '金辉桥影', photo: 'assets/img/shihu/photos/golden-bridge.jpg', photoPos: '50% 50%', sticker: 'bridge', tilt: -4, sw: 360, tone: '#F5C58B',
       blurb: '夕阳把湖面染成金色，行春桥与倒影里的桥洞串成一弯月。' },
-    { id: 'window-bridge', no: '02', name: '廊窗望桥', photo: 'assets/img/shihu/photos/window-bridge.webp', photoPos: '50% 45%', sticker: 'bridge', tilt: 3, sw: 340, tone: '#BBD7E7',
+    { id: 'window-bridge', no: '02', name: '廊窗望桥', photo: 'assets/img/shihu/photos/window-bridge.jpg', photoPos: '50% 45%', sticker: 'bridge', tilt: 3, sw: 340, tone: '#BBD7E7',
       blurb: '从廊窗和树叶的缝隙望出去，行春桥横卧湖面，远处是青翠的上方山。' },
     { id: 'tianjing-pavilion', no: '03', name: '湖上楼阁', photo: 'assets/img/shihu/photos/tianjing-pavilion.jpg', photoPos: '50% 50%', sticker: 'pavilion', tilt: 4, sw: 238, tone: '#AFD3EA',
       blurb: '蓝天下，天镜阁像一座浮在石湖上的方舟，身后是现代城市的轮廓。' },
@@ -257,8 +257,8 @@
       blurb: '晚霞把天空染成粉紫色，上方山的塔影与石湖、城市天际线安静同框。' }
   ];
   var SHIHU_STICKERS = {
-    bridge: { name: '行春桥', img: 'assets/img/shihu/stickers/xingchun-bridge.webp' },
-    pavilion: { name: '天镜阁', img: 'assets/img/shihu/stickers/tianjing-pavilion.webp' }
+    bridge: { name: '行春桥', img: 'assets/img/shihu/stickers/xingchun-bridge.png' },
+    pavilion: { name: '天镜阁', img: 'assets/img/shihu/stickers/tianjing-pavilion.png' }
   };
 
   var PHOTO_ITEMS = CAMPUS.filter(function (p) { return !!p.photo; });
@@ -323,7 +323,11 @@
     photoStage.setAttribute('aria-hidden', 'false');
   }
   function initPhotoCard() {
-    // v48 性能：不在进图时预下载全部校园照片/贴纸；悬停或点选时按需加载该点位图片（仍是浏览器缓存，二次查看即时）。
+    // 预加载：让第一次悬停时实拍图与贴纸立即出现
+    PHOTO_ITEMS.forEach(function (p) {
+      var r = new Image(); r.src = p.photo;
+      if (p.sticker || p.img) { var s = new Image(); s.src = p.sticker || p.img; }
+    });
     mapPois.addEventListener('mouseover', function (e) {
       if (!canHover || state.mode !== 'campus') return;
       var b = e.target.closest ? e.target.closest('.poi, .b-poi') : null;
@@ -384,7 +388,7 @@
   function zooTileHtml(it) {
     return '<button class="zoo-tile' + (it.photo ? ' has-photo' : '') + '" type="button" data-zoo-id="' + it.id + '" aria-pressed="false" aria-label="' + it.name + (it.photo ? '，有园内实拍与手绘贴纸' : '，手绘贴纸') + '">' +
       (it.photo ? '<span class="zoo-tile-tag">实拍</span>' : '') +
-      '<span class="zoo-tile-art"><img src="' + it.img + '" alt="" draggable="false" loading="lazy" decoding="async"></span>' +
+      '<span class="zoo-tile-art"><img src="' + it.img + '" alt="" draggable="false" loading="lazy"></span>' +
       '<span class="zoo-tile-name">' + it.name + '</span></button>';
   }
   function resetZooPointerVars() {
@@ -403,20 +407,15 @@
     resetZooPointerVars();
     zooName.textContent = item.name;
     zooNo.textContent = item.no;
-    // v48：相册隐藏时不设置src，首次打开才加载当前一项；之后切换照常懒加载/走缓存。
-    if (state.zooOpen) {
-      zooSpot.src = item.img;
-      zooSpot.alt = item.name + ' · 手绘贴纸';
-    }
+    zooSpot.src = item.img;
+    zooSpot.alt = item.name + ' · 手绘贴纸';
     zooNoteText.textContent = item.blurb;
     if (hasPhoto) {
-      if (state.zooOpen) {
-        zooReal.src = item.photo;
-        zooReal.alt = item.name + ' · 园内实拍';
-        zooReal.style.objectPosition = item.photoPos || '50% 50%';
-        zooSticker.src = item.img;
-        zooSticker.alt = item.name + ' · 手绘贴纸';
-      }
+      zooReal.src = item.photo;
+      zooReal.alt = item.name + ' · 园内实拍';
+      zooReal.style.objectPosition = item.photoPos || '50% 50%';
+      zooSticker.src = item.img;
+      zooSticker.alt = item.name + ' · 手绘贴纸';
       zooStickerWrap.setAttribute('aria-hidden', 'false');
       zooBadgeText.textContent = '园内实拍';
       zooKind.textContent = 'REAL PHOTO × STICKER';
@@ -457,6 +456,10 @@
   }
   function initZoo() {
     renderZooAlbum();
+    ZOO_ALL.forEach(function (it) {
+      var im = new Image(); im.src = it.img;
+      if (it.photo) { var p = new Image(); p.src = it.photo; }
+    });
     setZooSelection(state.zooId);
     zooView.addEventListener('click', function (e) {
       var tile = e.target.closest ? e.target.closest('[data-zoo-id]') : null;
@@ -525,19 +528,15 @@
     shihuDeck.style.setProperty('--zsw', (item.sw || 0) + 'px');
     shihuWindow.style.setProperty('--zoo-tone', item.tone || '#BBD7E7');
     resetShihuPointerVars();
-    if (state.shihuOpen) {
-      shihuReal.src = item.photo;
-      shihuReal.alt = item.name + ' · 石湖实拍';
-      shihuReal.style.objectPosition = item.photoPos || '50% 50%';
-    }
+    shihuReal.src = item.photo;
+    shihuReal.alt = item.name + ' · 石湖实拍';
+    shihuReal.style.objectPosition = item.photoPos || '50% 50%';
     shihuName.textContent = item.name;
     shihuNo.textContent = item.no;
     shihuNoteText.textContent = item.blurb;
     if (sk) {
-      if (state.shihuOpen) {
-        shihuSticker.src = sk.img;
-        shihuSticker.alt = sk.name + ' · 手绘贴纸';
-      }
+      shihuSticker.src = sk.img;
+      shihuSticker.alt = sk.name + ' · 手绘贴纸';
       shihuStickerWrap.setAttribute('aria-hidden', 'false');
       shihuKind.textContent = 'REAL PHOTO × STICKER';
       shihuBadgeText.textContent = '石湖实拍';
@@ -571,6 +570,8 @@
   }
   function initShihu() {
     renderShihuTabs();
+    SHIHU.forEach(function (it) { var im = new Image(); im.src = it.photo; });
+    Object.keys(SHIHU_STICKERS).forEach(function (k) { var im = new Image(); im.src = SHIHU_STICKERS[k].img; });
     setShihuSelection(state.shihuId);
     shihuView.addEventListener('click', function (e) {
       var tab = e.target.closest ? e.target.closest('[data-shihu-id]') : null;
@@ -953,12 +954,12 @@
       state.storyLoaded = true;
       state.storyPage = page;
       state.storyReady = false;
-      storyFrame.src = 'story.html?v=48.0#' + page;
+      storyFrame.src = 'story.html?v=47.0#' + page;
     } else if (state.storyPage !== page) {
       // 同一 iframe 文档只改 hash：由 story 内部的 hashchange → jumpToPage 切换章节，
       // 不会触发新的 load 事件，所以保持 storyReady = true，避免多等兜底计时。
       state.storyPage = page;
-      storyFrame.src = 'story.html?v=48.0#' + page;
+      storyFrame.src = 'story.html?v=47.0#' + page;
     }
     if (reduceMotion) { revealStory(); return; }
     state.transitioning = true;

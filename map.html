@@ -9,9 +9,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>翠微有信 · 城院地图导览｜苏州城市学院校园与周边</title>
 <meta name="description" content="《翠微有信》横版校园地图导览：以校园示意地图为主界面，介绍苏州城市学院的校园风景、学校文化建设，以及石湖、上方山等周边环境与交通。">
-<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwQjJCMzYiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIyMSIgZmlsbD0iIzIwNjRBOSIgc3Ryb2tlPSIjRTZBMDFFIiBzdHJva2Utd2lkdGg9IjIuNSIvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjEzIiBmaWxsPSJub25lIiBzdHJva2U9IiNGNUYzRjIiIHN0cm9rZS13aWR0aD0iMS42IiBvcGFjaXR5PSIuOCIvPgogIDxwYXRoIGQ9Ik0yMCAzMyBINDQgTTI0IDM5IEg0MCBNMjggNDQgSDM2IiBzdHJva2U9IiNGNUYzRjIiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTIyIDI4IEwyMiAyMiBIMzQgVjI4IiBmaWxsPSJub25lIiBzdHJva2U9IiNGNUYzRjIiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjQxIiBjeT0iMjAiIHI9IjUiIGZpbGw9IiNFNkEwMUUiLz4KPC9zdmc+Cg==" type="image/svg+xml">
-<link rel="stylesheet" fetchpriority="high" href="assets/fonts/fonts.min.css?v=49.0">
-<link rel="stylesheet" fetchpriority="high" href="assets/css/map-bundle.min.css?v=49.0">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/css/map.css?v=47.0">
+<link rel="stylesheet" href="assets/css/route-fx.css?v=47.0">
+<link rel="stylesheet" href="assets/css/music.css?v=47.0">
+<link rel="stylesheet" href="assets/css/ip-mascots.css?v=47.0">
+<link rel="stylesheet" href="assets/css/v33-extras.css?v=47.0">
+<link rel="stylesheet" href="assets/css/v37.css?v=47.0">
+<link rel="stylesheet" href="assets/css/v38.css?v=47.0">
+<link rel="stylesheet" href="assets/css/v43.css?v=47.0">
 </head>
 <body class="map-doc">
 <div class="viewport" id="viewport">
@@ -33,7 +40,7 @@
         </div>
         <div class="map-viewport" id="mapViewport">
           <div class="map-world" id="mapWorld">
-            <img class="map-img" id="mapImg" src="assets/img/campus-assets/campus-map-v5.webp" alt="苏州城市学院校园手绘导览地图" draggable="false">
+            <img class="map-img" id="mapImg" src="assets/img/campus-assets/campus-map-v5.jpg" alt="苏州城市学院校园手绘导览地图" draggable="false">
             <div class="poi-layer" id="mapPois"></div>
           </div>
         </div>
@@ -104,7 +111,7 @@
           </g>
         </svg>
         <button class="around-campus" id="aroundCampus" type="button" aria-label="苏州城市学院 · 校园，点击返回校园导览" title="点击返回校园导览">
-          <img src="assets/img/campus-assets/campus-map-v5.webp" alt="" draggable="false">
+          <img src="assets/img/campus-assets/campus-map-v5.jpg" alt="" draggable="false">
           <span class="around-campus-go" aria-hidden="true">← 回到校园</span>
           <span class="around-campus-label">苏州城市学院 · 校园</span>
         </button>
@@ -210,13 +217,13 @@
             </div>
             <button class="shihu-card shihu-card-bridge is-active" type="button" data-shihu-sticker="bridge" data-shihu-photo="golden-bridge" aria-label="行春桥贴纸，点击查看金辉桥影实拍">
               <span class="shihu-card-head"><span class="shihu-card-no">01</span><span class="shihu-card-name">行春桥</span><span class="shihu-card-tag">九孔石桥 · 石湖串月</span></span>
-<span class="shihu-card-art"><img src="assets/img/shihu/stickers/xingchun-bridge.webp" alt="行春桥手绘贴纸" draggable="false" loading="lazy" decoding="async"></span>
+              <span class="shihu-card-art"><img src="assets/img/shihu/stickers/xingchun-bridge.png" alt="行春桥手绘贴纸" draggable="false"></span>
               <span class="shihu-card-desc">九孔连缀，桥影入湖。秋夜月光穿过桥洞，便有了“石湖串月”。</span>
             </button>
             <button class="shihu-card shihu-card-pavilion" type="button" data-shihu-sticker="pavilion" data-shihu-photo="tianjing-pavilion" aria-label="天镜阁贴纸，点击查看湖上楼阁实拍">
               <span class="shihu-card-head"><span class="shihu-card-no">02</span><span class="shihu-card-name">天镜阁</span><span class="shihu-card-tag">湖心楼阁 · 三重檐</span></span>
               <span class="shihu-card-body">
-<span class="shihu-card-art"><img src="assets/img/shihu/stickers/tianjing-pavilion.webp" alt="天镜阁手绘贴纸" draggable="false" loading="lazy" decoding="async"></span>
+                <span class="shihu-card-art"><img src="assets/img/shihu/stickers/tianjing-pavilion.png" alt="天镜阁手绘贴纸" draggable="false"></span>
                 <span class="shihu-card-desc">三层重檐的湖心楼阁，粉墙黛瓦倒映水中，像一座浮在石湖上的方舟。</span>
               </span>
             </button>
@@ -306,12 +313,12 @@
   </div>
 
 </div>
-<script defer fetchpriority="low" src="assets/js/session-only.min.js?v=49.0"></script>
-<script defer fetchpriority="low" src="assets/js/bgm.min.js?v=49.0"></script>
-<script defer fetchpriority="low" src="assets/js/sfx.min.js?v=49.0"></script>
-<script defer fetchpriority="low" src="assets/js/route-fx.min.js?v=49.0"></script>
-<script defer fetchpriority="low" src="assets/js/map.min.js?v=49.0"></script>
-<script defer fetchpriority="low" src="assets/js/ip-mascots.min.js?v=49.0"></script>
-<script defer fetchpriority="low" src="assets/js/map-rewards.min.js?v=49.0"></script>
+<script src="assets/js/session-only.js?v=47.0"></script>
+<script src="assets/js/bgm.js?v=47.0"></script>
+<script src="assets/js/sfx.js?v=47.0"></script>
+<script src="assets/js/route-fx.js?v=47.0"></script>
+<script src="assets/js/map.js?v=47.0"></script>
+<script src="assets/js/ip-mascots.js?v=47.0"></script>
+<script src="assets/js/map-rewards.js?v=47.0"></script>
 </body>
 </html>

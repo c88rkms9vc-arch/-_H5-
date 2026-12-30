@@ -79,7 +79,7 @@
 /* ===== v34: no ghost, original-ratio non-mirrored conveyor bg, darker text, side bubbles, transition IP ===== */
 .ghost-guide{display:none!important}
 @keyframes v34BgLoop{from{background-position:0px 0px}to{background-position:-1120.34px 0px}}
-.artboard::before{background-image:url('../img/page-bg/mascot-pattern.webp')!important;background-size:1120.34px 810px!important;background-repeat:repeat-x!important;opacity:.75!important;animation:v34BgLoop 74s linear infinite!important}
+.artboard::before{background-image:url('../img/page-bg/mascot-pattern-original.png')!important;background-size:1120.34px 810px!important;background-repeat:repeat-x!important;opacity:.75!important;animation:v34BgLoop 74s linear infinite!important}
 .gacha-panel p,.gacha-panel small,.gacha-panel span,.gacha-panel em,.gacha-panel li,.gacha-panel b,.gacha-panel h2,.gacha-panel h3,.gacha-panel strong,.gacha-panel .gh-eyebrow{color:#173D45}
 .gacha-panel .gh-eyebrow,.gacha-panel .gacha-kicker{color:#79551B!important}.gacha-panel .gh-coin{color:transparent!important}
 .gacha-panel .gacha-wallet small,.gacha-panel .pool-q span,.gacha-panel .pool-rare-item em{color:#25464A!important}
@@ -101,7 +101,7 @@
 .wipe.is-out .wipe-ip,.map-wipe.is-out .map-wipe-ip{opacity:0;transform:scale(.86) rotate(4deg)}
 /* v34.1 reliable conveyor: animate real element transform (pseudo background-position animation is not ticking consistently) */
 .artboard::before{display:none!important}
-.v34-bg-conveyor{position:absolute;left:0;top:0;width:calc(100% + 1120.34px);height:100%;z-index:0;pointer-events:none;opacity:.75;background:url('../img/page-bg/mascot-pattern.webp') repeat-x 0 0/1120.34px 810px;animation:v34Conveyor 74s linear infinite;will-change:transform}
+.v34-bg-conveyor{position:absolute;left:0;top:0;width:calc(100% + 1120.34px);height:100%;z-index:0;pointer-events:none;opacity:.75;background:url('../img/page-bg/mascot-pattern-original.png') repeat-x 0 0/1120.34px 810px;animation:v34Conveyor 74s linear infinite;will-change:transform}
 @keyframes v34Conveyor{from{transform:translate3d(0,0,0)}to{transform:translate3d(-1120.34px,0,0)}}
 @media (prefers-reduced-motion:reduce){.v34-bg-conveyor{animation:none}}
 
